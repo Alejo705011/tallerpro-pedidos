@@ -1,0 +1,3642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TallerPro — Gestión de Pedidos Personalizados</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #09090b;
+      --content: #111114;
+      --card: #16161a;
+      --sidebar: #121215;
+      --border: #27272a;
+      --card-border: #27272a;
+      --foreground: #f4f4f5;
+      --muted-foreground: #a1a1aa;
+      --placeholder: #71717a;
+      --primary: #c8d400;
+      --primary-foreground: #18181b;
+      --secondary: #222227;
+      --secondary-foreground: #f4f4f5;
+      --accent: #27272a;
+      --link: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+
+    html.light {
+      color-scheme: light;
+      --background: #f4f4f5;
+      --content: #f8fafc;
+      --card: #ffffff;
+      --sidebar: #ffffff;
+      --border: #e4e4e7;
+      --card-border: #e4e4e7;
+      --foreground: #18181b;
+      --muted-foreground: #52525b;
+      --placeholder: #a1a1aa;
+      --primary: #18181b;
+      --primary-foreground: #ffffff;
+      --secondary: #f4f4f5;
+      --secondary-foreground: #18181b;
+      --accent: #e4e4e7;
+      --link: #0284c7;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Variables dinámicas de identidad de marca del local activo */
+    #app-shell {
+      --brand-main: #c8d400;
+      --brand-main-fg: #18181b;
+      --brand-sec: #18181b;
+      --brand-sec-fg: #ffffff;
+    }
+
+    .brand-btn {
+      background-color: var(--brand-main);
+      color: var(--brand-main-fg);
+      border: 1px solid rgba(128, 128, 128, 0.25);
+    }
+    .brand-btn:hover { filter: brightness(0.95); }
+
+    .brand-pill-active {
+      background-color: var(--brand-main);
+      color: var(--brand-main-fg);
+      border-color: var(--brand-main);
+    }
+
+    .brand-step-badge {
+      background-color: var(--brand-main);
+      color: var(--brand-main-fg);
+    }
+
+    .brand-top-strip {
+      background: linear-gradient(90deg, var(--brand-main) 0%, var(--brand-sec) 100%);
+    }
+
+    .brand-ring:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--brand-main);
+    }
+
+    /* Estilos específicos del recibo digital */
+    .receipt-paper {
+      background: #ffffff;
+      color: #18181b;
+      border: 1px solid #d4d4d8;
+    }
+    .receipt-paper .receipt-soft-row:nth-child(even) {
+      background: #f8fafc;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div id="app-shell" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- Top Header con selector multi-local, logo y colores del negocio -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-sm">
+      <div class="brand-top-strip h-1.5 w-full"></div>
+      <div class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <!-- Logo o Monograma circular del local -->
+          <div id="header-logo-wrap" class="w-12 h-12 rounded-full flex items-center justify-center shrink-0 overflow-hidden border border-[var(--border)] shadow-sm"></div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 id="header-brand-name" class="text-lg sm:text-xl font-bold tracking-tight truncate">Acrílicos 3D</h1>
+              <span id="header-brand-badge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+                Antes Clase Studio
+              </span>
+            </div>
+            <p id="header-brand-sub" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5"></p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Selector de Local / Taller -->
+          <div class="flex items-center gap-1 bg-[var(--content)] border border-[var(--border)] rounded-lg px-2 py-1">
+            <span class="text-xs text-[var(--muted-foreground)] hidden sm:inline pl-1">Local:</span>
+            <select id="workspace-switcher" onchange="switchBusiness(this.value)" class="text-xs font-semibold bg-transparent text-[var(--foreground)] py-1 pr-1 focus:outline-none cursor-pointer max-w-[165px]"></select>
+            <button onclick="openNewBusinessModal()" class="px-2 py-1 rounded-md text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer" title="Crear otro local o taller">+ Local</button>
+          </div>
+
+          <button onclick="openNewOrderForm()" class="brand-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+            Nuevo Pedido
+          </button>
+
+          <button id="header-settings-btn" onclick="switchTab('ajustes')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Configuración del local, logo y colores">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="hidden sm:inline">Configuración</span>
+          </button>
+
+          <button id="theme-toggle-btn" onclick="toggleTheme()" class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Cambiar modo oscuro / claro" aria-label="Cambiar tema">
+            <svg id="theme-icon-sun" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg id="theme-icon-moon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-[var(--border)]" role="tablist">
+      <button data-tab="pedidos" onclick="switchTab('pedidos')" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        Pedidos y Caja
+      </button>
+      <button data-tab="logistica" onclick="switchTab('logistica')" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        Logística y Tiempos
+      </button>
+      <button data-tab="clientes" onclick="switchTab('clientes')" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        Clientes
+      </button>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg text-xs font-bold brand-btn shadow-lg"></div>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 1: PEDIDOS Y CAJA                                   -->
+    <!-- ========================================================= -->
+    <section id="view-pedidos" class="space-y-4">
+      <div id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1 min-w-0">
+          <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input id="search-orders" type="text" placeholder="Buscar por N° recibo, cliente, teléfono o detalle del pedido..." oninput="renderOrders()" class="brand-ring w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+        </div>
+        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+          <select id="filter-stage" onchange="renderOrders()" class="flex-1 sm:flex-none px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+            <option value="all">Todas las etapas</option>
+            <option value="Recibido">Recibido</option>
+            <option value="Diseño">Diseño / Aprobación</option>
+            <option value="Producción">En Producción / Taller</option>
+            <option value="Listo">Listo para Entrega</option>
+            <option value="Entregado">Entregado</option>
+          </select>
+          <select id="filter-payment" onchange="renderOrders()" class="flex-1 sm:flex-none px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+            <option value="all">Todos los pagos</option>
+            <option value="pendiente">Con saldo pendiente</option>
+            <option value="pagado">Pagado 100%</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="orders-container" class="space-y-3"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 2: TOMAR / EDITAR PEDIDO                            -->
+    <!-- ========================================================= -->
+    <section id="view-nuevo" class="hidden space-y-4">
+      <form id="order-form" onsubmit="saveOrder(event)" class="space-y-4">
+        <input type="hidden" id="edit-order-id" value="" />
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 id="form-title" class="text-base font-bold">Nuevo Pedido / Recibo</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Registra los datos del cliente, detalle del trabajo personalizado, abono y fecha de entrega.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2 bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-1.5">
+              <span class="text-xs text-[var(--muted-foreground)] font-medium">N°</span>
+              <input id="f-number" type="number" min="1" required class="w-20 text-xs font-bold font-mono bg-transparent text-[var(--foreground)] focus:outline-none" />
+            </div>
+            <button type="button" onclick="switchTab('pedidos')" class="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:opacity-80 cursor-pointer">
+              Cancelar
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 space-y-4">
+            <!-- Datos del Cliente -->
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                  <span class="brand-step-badge w-5 h-5 rounded-full text-xs flex items-center justify-center font-bold">1</span>
+                  Datos del Cliente
+                </h3>
+                <select id="quick-client-select" onchange="fillClientFromSaved(this.value)" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] max-w-[230px]">
+                  <option value="">Cargar cliente guardado...</option>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Nombre / Empresa *</label>
+                  <input id="f-client-name" type="text" required placeholder="Ej. Fernando Cerón" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Celular / WhatsApp *</label>
+                  <input id="f-client-phone" type="tel" required placeholder="Ej. 321 606 8247" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">CC / NIT / Documento</label>
+                  <input id="f-client-doc" type="text" placeholder="Identificación fiscal o personal" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Correo electrónico</label>
+                  <input id="f-client-email" type="email" placeholder="cliente@correo.com" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Dirección de entrega / instalación</label>
+                  <input id="f-client-address" type="text" placeholder="Barrio, calle, referencia..." class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Vendedor / Asesor</label>
+                  <input id="f-seller" type="text" placeholder="Quien recibe el pedido" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Detalle del Pedido -->
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                  <span class="brand-step-badge w-5 h-5 rounded-full text-xs flex items-center justify-center font-bold">2</span>
+                  Detalle del Pedido Personalizado
+                </h3>
+                <button type="button" onclick="addOrderItemRow()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+                  Agregar ítem
+                </button>
+              </div>
+
+              <div>
+                <p class="text-xs text-[var(--muted-foreground)] mb-2">Categoría del trabajo:</p>
+                <div id="category-chips" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <div id="items-editor-list" class="space-y-3"></div>
+
+              <!-- Especificaciones dinámicas del local -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--card-border)]">
+                <div>
+                  <label id="f-spec1-label" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Especificación 1</label>
+                  <select id="f-spec1" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]"></select>
+                </div>
+                <div>
+                  <label id="f-spec2-label" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Especificación 2</label>
+                  <select id="f-spec2" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]"></select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Observaciones técnicas / Notas de personalización</label>
+                <textarea id="f-notes" rows="3" placeholder="Colores, materiales, textos personalizados, acabados, instrucciones especiales..." class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna derecha: Tiempos + Abono -->
+          <div class="space-y-4">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+              <h3 class="text-sm font-bold flex items-center gap-2 pb-2 border-b border-[var(--card-border)]">
+                <span class="brand-step-badge w-5 h-5 rounded-full text-xs flex items-center justify-center font-bold">3</span>
+                Tiempos y Carga de Trabajo
+              </h3>
+
+              <!-- Complejidad / Días de dedicación -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="text-xs font-medium text-[var(--muted-foreground)]">Días de trabajo (dedicación)</label>
+                  <div class="flex items-center gap-1">
+                    <input id="f-work-days" type="number" min="0.25" max="60" step="0.25" value="1.5" oninput="updateDeliveryHelper()" class="w-16 px-2 py-1 text-xs font-mono font-bold text-center rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+                    <span class="text-xs text-[var(--muted-foreground)]">d</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" onclick="setFormWorkDays(0.5)" class="px-2 py-1 text-xs rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 cursor-pointer" title="Sencillo (medio día)">0.5d</button>
+                  <button type="button" onclick="setFormWorkDays(1.5)" class="px-2 py-1 text-xs rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 cursor-pointer" title="Normal / Medio">1.5d</button>
+                  <button type="button" onclick="setFormWorkDays(3)" class="px-2 py-1 text-xs rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 cursor-pointer" title="Complejo / Grande">3d</button>
+                  <button type="button" onclick="setFormWorkDays(5)" class="px-2 py-1 text-xs rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 cursor-pointer" title="Proyecto Especial">5d</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Inicio / Recibido *</label>
+                  <input id="f-date-received" type="date" required onchange="updateDeliveryHelper()" class="w-full px-2.5 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Fecha Entrega *</label>
+                  <input id="f-date-delivery" type="date" required onchange="updateDeliveryHelper()" class="w-full px-2.5 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+              </div>
+
+              <div id="form-suggested-date-box" class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs space-y-1.5">
+                <p id="delivery-days-info" class="text-xs text-[var(--muted-foreground)]"></p>
+                <div id="suggested-delivery-row" class="flex items-center justify-between gap-2"></div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Etapa del pedido</label>
+                <select id="f-stage" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="Recibido">1. Recibido</option>
+                  <option value="Diseño">2. Diseño / Aprobación</option>
+                  <option value="Producción">3. En Producción / Taller</option>
+                  <option value="Listo">4. Listo para Entrega</option>
+                  <option value="Entregado">5. Entregado</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+              <h3 class="text-sm font-bold flex items-center gap-2 pb-2 border-b border-[var(--card-border)]">
+                <span class="brand-step-badge w-5 h-5 rounded-full text-xs flex items-center justify-center font-bold">4</span>
+                Abono y Saldo
+              </h3>
+
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-[var(--muted-foreground)]">Total del pedido</span>
+                  <span id="summary-total" class="text-base font-bold font-mono tabular-nums">$0</span>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Abono realizado</label>
+                  <div class="flex gap-1.5">
+                    <input id="f-deposit" type="number" min="0" step="any" value="0" oninput="recalcFormTotals()" class="brand-ring w-full px-3 py-2 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+                    <button type="button" onclick="setHalfDeposit()" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap cursor-pointer">50%</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Medio de pago</label>
+                  <select id="f-payment-method" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+                    <option value="Efectivo">Efectivo</option>
+                    <option value="Nequi">Nequi</option>
+                    <option value="Daviplata">Daviplata</option>
+                    <option value="Transferencia bancaria">Transferencia bancaria</option>
+                    <option value="Tarjeta / Datáfono">Tarjeta / Datáfono</option>
+                    <option value="Otro">Otro</option>
+                  </select>
+                </div>
+
+                <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] space-y-1.5">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-[var(--muted-foreground)]">Saldo pendiente</span>
+                    <span id="summary-balance" class="text-base font-bold font-mono tabular-nums text-[var(--warning)]">$0</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-[var(--border)] overflow-hidden">
+                    <div id="summary-progress-bar" class="h-full bg-[var(--success)] transition-all duration-200" style="width: 0%"></div>
+                  </div>
+                  <p id="summary-progress-text" class="text-xs text-[var(--muted-foreground)]">0% abonado</p>
+                </div>
+              </div>
+
+              <button type="submit" class="brand-btn w-full py-2.5 px-4 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                <span id="save-btn-label">Guardar Pedido y Generar Recibo</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 3: LOGÍSTICA Y TIEMPOS DE ENTREGA                   -->
+    <!-- ========================================================= -->
+    <section id="view-logistica" class="hidden space-y-3.5">
+      <!-- Barra compacta de vista -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="inline-flex items-center p-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+          <button id="subview-btn-board" onclick="setLogisticsSubView('board')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="10" rx="1"/></svg>
+            Tablero por Etapas
+          </button>
+          <button id="subview-btn-calendar" onclick="setLogisticsSubView('calendar')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Calendario y Carga
+          </button>
+        </div>
+
+        <div id="logistics-board-legend" class="flex flex-wrap gap-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)]"><span class="w-2 h-2 rounded-full bg-[var(--error)]"></span> Vencido</span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)]"><span class="w-2 h-2 rounded-full bg-[var(--warning)]"></span> Próximo (≤ 2d)</span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)]"><span class="w-2 h-2 rounded-full bg-[var(--success)]"></span> A tiempo</span>
+        </div>
+      </div>
+
+      <!-- SUBVISTA A: TABLERO POR ETAPAS -->
+      <div id="logistics-board-view">
+        <div id="logistics-board" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5"></div>
+      </div>
+
+      <!-- SUBVISTA B: CALENDARIO DE CARGA REAL + SIMULADOR DE AGENDA -->
+      <div id="logistics-calendar-view" class="hidden space-y-3.5">
+        <!-- Simulador en 1 sola barra: ¿Para cuándo puedo prometer el siguiente trabajo? -->
+        <div id="calendar-simulator-bar" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"></div>
+
+        <!-- Contenedor unificado del Calendario (controles integrados + vista) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <!-- Cabecera integrada -->
+          <div class="p-3 sm:p-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center p-0.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <button id="cal-mode-timeline" onclick="setCalendarMode('timeline')" class="px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">Línea de Tiempo (14d)</button>
+                <button id="cal-mode-month" onclick="setCalendarMode('month')" class="px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">Mensual</button>
+              </div>
+              <div class="inline-flex items-center gap-1">
+                <button onclick="shiftCalendar(-1)" class="px-2 py-1 rounded-md text-xs font-bold bg-[var(--content)] border border-[var(--border)] hover:opacity-80 cursor-pointer" title="Anterior">←</button>
+                <button onclick="jumpCalendarToday()" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--content)] border border-[var(--border)] hover:opacity-80 cursor-pointer">Hoy</button>
+                <button onclick="shiftCalendar(1)" class="px-2 py-1 rounded-md text-xs font-bold bg-[var(--content)] border border-[var(--border)] hover:opacity-80 cursor-pointer" title="Siguiente">→</button>
+              </div>
+              <h3 id="calendar-period-title" class="text-sm font-bold capitalize"></h3>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <div class="hidden md:flex items-center gap-2.5 text-xs text-[var(--muted-foreground)] pr-2 border-r border-[var(--border)]">
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[var(--success)]"></span>Libre</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[var(--warning)]"></span>Medio</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[var(--error)]"></span>Lleno</span>
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                Jornada:
+                <input id="cal-hours-per-day" type="number" min="2" max="24" value="8" onchange="updateCalendarSettings()" class="w-12 px-1.5 py-1 text-xs font-mono font-bold rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] text-center" />
+                <span>h/d</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-[var(--muted-foreground)] cursor-pointer select-none">
+                <input id="cal-closed-sunday" type="checkbox" checked onchange="updateCalendarSettings()" class="rounded" />
+                Dom. libre
+              </label>
+            </div>
+          </div>
+
+          <!-- Cuerpo del calendario -->
+          <div id="calendar-body" class="p-3 sm:p-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 4: DIRECTORIO DE CLIENTES                           -->
+    <!-- ========================================================= -->
+    <section id="view-clientes" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold">Directorio de Clientes</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Historial automático de clientes del local seleccionado.</p>
+        </div>
+        <input id="search-clients" type="text" placeholder="Buscar cliente, teléfono o CC/NIT..." oninput="renderClients()" class="brand-ring w-full sm:w-72 px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+      </div>
+      <div id="clients-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 5: LOCAL, LOGO, IDENTIDAD DE COLOR Y RUBRO          -->
+    <!-- ========================================================= -->
+    <section id="view-ajustes" class="hidden space-y-4">
+      <form onsubmit="saveBusinessSettings(event)" class="space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Identidad Visual: Logo + Colores Corporativos -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+            <div class="pb-2 border-b border-[var(--card-border)]">
+              <h2 class="text-base font-bold">Logo e Identidad Corporativa</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Sube el logo del local y elige sus colores: se aplican en vivo a la app, el recibo digital, el PDF y el PNG.</p>
+            </div>
+
+            <!-- Subida de Logo -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)]">
+              <div id="settings-logo-preview" class="w-20 h-20 rounded-full flex items-center justify-center shrink-0 overflow-hidden border border-[var(--border)] bg-[var(--card)]"></div>
+              <div class="space-y-2 min-w-0 flex-1">
+                <p class="text-xs font-semibold">Imagen de perfil / Logo del local</p>
+                <p class="text-xs text-[var(--muted-foreground)]">PNG, JPG o WebP (se optimiza automáticamente para recibos y PDF).</p>
+                <div class="flex flex-wrap gap-2">
+                  <label class="brand-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Subir logo
+                    <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
+                  </label>
+                  <button type="button" onclick="removeBusinessLogo()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--error)] hover:opacity-80 cursor-pointer">
+                    Quitar logo
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Paletas Rápidas -->
+            <div class="space-y-2">
+              <p class="text-xs font-semibold text-[var(--muted-foreground)]">Paletas corporativas rápidas (1 clic):</p>
+              <div id="palette-presets" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            </div>
+
+            <!-- Selectores de Color Personalizados -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] space-y-1.5">
+                <label class="block text-xs font-semibold">Color principal de marca</label>
+                <p class="text-xs text-[var(--muted-foreground)]">Botones, pestañas y franja del recibo</p>
+                <div class="flex items-center gap-2 pt-1">
+                  <input id="s-color-main" type="color" oninput="syncColorInput('main', this.value)" class="w-10 h-9 rounded border border-[var(--border)] cursor-pointer bg-transparent p-0.5" />
+                  <input id="s-color-main-hex" type="text" maxlength="7" oninput="syncHexInput('main', this.value)" class="w-full px-2.5 py-1.5 text-xs font-mono uppercase rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+              </div>
+
+              <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] space-y-1.5">
+                <label class="block text-xs font-semibold">Color secundario / contraste</label>
+                <p class="text-xs text-[var(--muted-foreground)]">Encabezado de tabla y caja TOTAL</p>
+                <div class="flex items-center gap-2 pt-1">
+                  <input id="s-color-sec" type="color" oninput="syncColorInput('sec', this.value)" class="w-10 h-9 rounded border border-[var(--border)] cursor-pointer bg-transparent p-0.5" />
+                  <input id="s-color-sec-hex" type="text" maxlength="7" oninput="syncHexInput('sec', this.value)" class="w-full px-2.5 py-1.5 text-xs font-mono uppercase rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Mini Vista Previa del Encabezado del Recibo -->
+            <div class="space-y-1.5">
+              <span class="text-xs font-semibold text-[var(--muted-foreground)]">Vista previa del encabezado en el recibo:</span>
+              <div id="live-brand-preview" class="rounded-xl overflow-hidden border border-[var(--border)] bg-white text-zinc-900"></div>
+            </div>
+          </div>
+
+          <!-- Datos Comerciales del Local -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3.5">
+            <div class="pb-2 border-b border-[var(--card-border)]">
+              <h2 class="text-base font-bold">Datos del Local / Taller</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Información comercial que se imprime en todos los recibos de este local.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Nombre comercial *</label>
+                <input id="s-name" type="text" required oninput="renderLiveBrandPreview()" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Subtítulo / Eslogan</label>
+                <input id="s-subtitle" type="text" oninput="renderLiveBrandPreview()" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">NIT / RUT / RFC / Régimen</label>
+                <input id="s-nit" type="text" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Celular / WhatsApp</label>
+                <input id="s-phone" type="text" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Dirección y Ciudad</label>
+                <input id="s-address" type="text" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Correo electrónico</label>
+                <input id="s-email" type="email" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Instagram / Web / Redes</label>
+                <input id="s-social" type="text" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Tipo de documento</label>
+                <select id="s-doc-title" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="ORDEN DE PEDIDO">ORDEN DE PEDIDO</option>
+                  <option value="RECIBO DE PEDIDO">RECIBO DE PEDIDO</option>
+                  <option value="FACTURA">FACTURA</option>
+                  <option value="CUENTA DE COBRO">CUENTA DE COBRO</option>
+                  <option value="COTIZACIÓN">COTIZACIÓN</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Moneda</label>
+                  <select id="s-currency" class="w-full px-2.5 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+                    <option value="$|es-CO">COP ($)</option>
+                    <option value="US$|en-US">USD (US$)</option>
+                    <option value="MX$|es-MX">MXN (MX$)</option>
+                    <option value="€|es-ES">EUR (€)</option>
+                    <option value="S/|es-PE">PEN (S/)</option>
+                    <option value="$|es-CL">CLP ($)</option>
+                    <option value="$|es-AR">ARS ($)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Siguiente N°</label>
+                  <input id="s-next-number" type="number" min="1" class="w-full px-2.5 py-2 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Nota legal / garantía / condiciones al pie del recibo</label>
+                <input id="s-legal" type="text" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Configuración del Rubro (Categorías, Medidas y Especificaciones) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+            <div>
+              <h2 class="text-base font-bold">Adaptación al Tipo de Taller o Negocio</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Personaliza las categorías de productos, si manejas medidas (X × Y × Z) y los campos técnicos del pedido.</p>
+            </div>
+            <select id="apply-template-select" onchange="applyRubroPresetToCurrent(this.value)" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="">Cargar plantilla de rubro...</option>
+              <option value="avisos">Avisos Publicitarios / Acrílicos 3D</option>
+              <option value="estampados">Estampados / Sublimación / Bordados</option>
+              <option value="carpinteria">Carpintería / Muebles a Medida</option>
+              <option value="pasteleria">Repostería / Pastelería Personalizada</option>
+              <option value="imprenta">Imprenta / Litografía / Papelería</option>
+              <option value="general">Taller / Negocio Personalizado General</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2 space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Categorías de productos/servicios (separadas por coma)</label>
+                <input id="s-categories" type="text" placeholder="Ej. Avisos Neón, Letras 3D, Caja De Luz, Avisos Sencillos" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] space-y-2">
+                  <label class="block text-xs font-semibold">Campo técnico 1 (Título)</label>
+                  <input id="s-spec1-label" type="text" placeholder="Ej. Iluminación / Acabado" class="w-full px-2.5 py-1.5 text-xs rounded-md bg-[var(--card)] border border-[var(--border)]" />
+                  <label class="block text-xs text-[var(--muted-foreground)]">Opciones (separadas por coma)</label>
+                  <input id="s-spec1-options" type="text" class="w-full px-2.5 py-1.5 text-xs rounded-md bg-[var(--card)] border border-[var(--border)]" />
+                </div>
+
+                <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] space-y-2">
+                  <label class="block text-xs font-semibold">Campo técnico 2 (Título)</label>
+                  <input id="s-spec2-label" type="text" placeholder="Ej. Entrega / Servicio" class="w-full px-2.5 py-1.5 text-xs rounded-md bg-[var(--card)] border border-[var(--border)]" />
+                  <label class="block text-xs text-[var(--muted-foreground)]">Opciones (separadas por coma)</label>
+                  <input id="s-spec2-options" type="text" class="w-full px-2.5 py-1.5 text-xs rounded-md bg-[var(--card)] border border-[var(--border)]" />
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-3">
+              <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input id="s-use-dims" type="checkbox" class="rounded accent-[var(--primary)]" />
+                Usar medidas por ítem (X × Y × Z)
+              </label>
+              <p class="text-xs text-[var(--muted-foreground)]">Ideal para avisos, carpintería, vidrio, lona o piezas a medida. Desactívalo para repostería, ropa o servicios sin dimensiones.</p>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Unidad de medida</label>
+                <select id="s-dim-unit" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="cm">Centímetros (cm)</option>
+                  <option value="mm">Milímetros (mm)</option>
+                  <option value="m">Metros (m)</option>
+                  <option value="pulg">Pulgadas (pulg)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--card-border)]">
+            <button type="submit" class="brand-btn px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer">
+              Guardar todos los cambios de este local
+            </button>
+            <button type="button" onclick="deleteCurrentBusiness()" class="text-xs text-[var(--error)] hover:underline cursor-pointer">
+              Eliminar este local
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Respaldo y Exportación -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3.5">
+        <div class="pb-2 border-b border-[var(--card-border)]">
+          <h2 class="text-base font-bold">Respaldo y Exportación</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Todos tus locales, logos, colores y pedidos se guardan automáticamente en este navegador.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button onclick="exportDataJSON()" class="py-2.5 px-4 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+            Descargar respaldo completo (.json)
+          </button>
+          <button onclick="exportOrdersCSV()" class="py-2.5 px-4 rounded-lg text-xs font-semibold bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+            Exportar pedidos del local a Excel (.csv)
+          </button>
+          <label class="py-2.5 px-4 rounded-lg text-xs font-semibold bg-[var(--content)] text-[var(--foreground)] border border-dashed border-[var(--border)] hover:opacity-90 cursor-pointer text-center">
+            Restaurar respaldo (.json)
+            <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: CREAR NUEVO LOCAL / TALLER                         -->
+  <!-- ========================================================= -->
+  <div id="modal-new-business" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between pb-2 border-b border-[var(--card-border)]">
+        <h3 class="text-sm font-bold">Crear Nuevo Local / Taller</h3>
+        <button onclick="closeModal('modal-new-business')" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Cerrar ✕</button>
+      </div>
+      <form onsubmit="createNewBusiness(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Nombre del local o marca *</label>
+          <input id="nb-name" type="text" required placeholder="Ej. Estampados Creativos, Taller Madera Viva..." class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Tipo de taller / rubro</label>
+          <select id="nb-rubro" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="avisos">Avisos Publicitarios / Acrílicos 3D</option>
+            <option value="estampados">Estampados / Sublimación / Bordados</option>
+            <option value="carpinteria">Carpintería / Muebles a Medida</option>
+            <option value="pasteleria">Repostería / Pastelería Personalizada</option>
+            <option value="imprenta">Imprenta / Litografía / Papelería</option>
+            <option value="general">Taller / Negocio Personalizado General</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Teléfono / WhatsApp</label>
+            <input id="nb-phone" type="text" placeholder="300 000 0000" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Color principal</label>
+            <input id="nb-color" type="color" value="#2563eb" class="w-full h-9 rounded-lg border border-[var(--border)] bg-transparent p-0.5 cursor-pointer" />
+          </div>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Luego podrás subir el logo, ajustar dirección, categorías y nota legal en la pestaña <strong>Local, Logo y Colores</strong>.</p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-new-business')" class="px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] cursor-pointer">Cancelar</button>
+          <button type="submit" class="brand-btn px-4 py-2 text-xs font-bold rounded-lg cursor-pointer">Crear Local</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: REGISTRAR NUEVO ABONO                              -->
+  <!-- ========================================================= -->
+  <div id="modal-payment" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between pb-2 border-b border-[var(--card-border)]">
+        <h3 class="text-sm font-bold">Registrar Abono / Pago</h3>
+        <button onclick="closeModal('modal-payment')" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Cerrar ✕</button>
+      </div>
+      <div id="payment-modal-info" class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs space-y-1"></div>
+      <form onsubmit="submitAdditionalPayment(event)" class="space-y-3">
+        <input type="hidden" id="pay-order-id" />
+        <div>
+          <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Monto del abono *</label>
+          <div class="flex gap-2">
+            <input id="pay-amount" type="number" min="1" step="any" required class="brand-ring w-full px-3 py-2 text-xs font-mono rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+            <button type="button" onclick="fillFullBalance()" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap cursor-pointer">Saldo total</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Medio de pago</label>
+            <select id="pay-method" class="w-full px-2.5 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="Efectivo">Efectivo</option>
+              <option value="Nequi">Nequi</option>
+              <option value="Daviplata">Daviplata</option>
+              <option value="Transferencia bancaria">Transferencia bancaria</option>
+              <option value="Tarjeta / Datáfono">Tarjeta / Datáfono</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Fecha</label>
+            <input id="pay-date" type="date" required class="w-full px-2.5 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Nota (opcional)</label>
+          <input id="pay-note" type="text" placeholder="Ej. Pago contra entrega" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+        </div>
+        <div id="payment-history-list" class="space-y-1.5 pt-2 border-t border-[var(--card-border)]"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-payment')" class="px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] cursor-pointer">Cancelar</button>
+          <button type="submit" class="brand-btn px-4 py-2 text-xs font-bold rounded-lg cursor-pointer">Registrar Abono</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: RECIBO DIGITAL (PDF / PNG / WHATSAPP / HTML)       -->
+  <!-- ========================================================= -->
+  <div id="modal-receipt" class="hidden fixed inset-0 z-50 bg-black/70 overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-3xl mx-auto space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold">Vista previa del Recibo Digital</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="downloadReceiptPDF()" class="brand-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Descargar PDF
+          </button>
+          <button onclick="downloadReceiptPNG()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            Imagen (PNG)
+          </button>
+          <button onclick="copyWhatsAppMessage()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--success)] text-white hover:opacity-90 cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            Copiar WhatsApp
+          </button>
+          <button onclick="downloadPrintableHTML()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--content)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+            Imprimir (HTML)
+          </button>
+          <button onclick="closeModal('modal-receipt')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--content)] border border-[var(--border)] cursor-pointer">
+            Cerrar ✕
+          </button>
+        </div>
+      </div>
+
+      <div id="receipt-printable" class="receipt-paper rounded-xl overflow-hidden shadow-2xl"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // PLANTILLAS POR RUBRO Y PALETAS CORPORATIVAS
+    // =========================================================================
+    const STORAGE_KEY_V2 = 'tallerpro_workspaces_v2';
+    const LEGACY_ORDERS_KEY = 'acrilicos3d_orders_v1';
+    const LEGACY_SETTINGS_KEY = 'acrilicos3d_settings_v1';
+
+    const STAGES = [
+      { id: 'Recibido', label: 'Recibido', short: '1. Recibido' },
+      { id: 'Diseño', label: 'Diseño / Aprobación', short: '2. Diseño' },
+      { id: 'Producción', label: 'En Producción / Taller', short: '3. Taller' },
+      { id: 'Listo', label: 'Listo para Entrega', short: '4. Listo' },
+      { id: 'Entregado', label: 'Entregado', short: '5. Entregado' }
+    ];
+
+    const PALETTES = [
+      { name: 'Lima 3D', main: '#c8d400', sec: '#18181b' },
+      { name: 'Azul Estudio', main: '#2563eb', sec: '#0f172a' },
+      { name: 'Rojo Imprenta', main: '#dc2626', sec: '#1f2937' },
+      { name: 'Esmeralda', main: '#059669', sec: '#064e3b' },
+      { name: 'Morado Creativo', main: '#7c3aed', sec: '#1e1b4b' },
+      { name: 'Dorado Madera', main: '#d97706', sec: '#292524' },
+      { name: 'Rosa Pastelería', main: '#e11d48', sec: '#4c0519' },
+      { name: 'Cian Neón', main: '#06b6d4', sec: '#0f172a' }
+    ];
+
+    const RUBRO_TEMPLATES = {
+      avisos: {
+        subtitle: 'Avisos Publicitarios y Señalética',
+        useDimensions: true,
+        dimUnit: 'cm',
+        categories: ['Avisos Neón', 'Avisos Circulares', 'Letras 3D', 'Caja De Luz', 'Avisos Sencillos', 'Acrílico Luminoso'],
+        spec1Label: 'Iluminación / Acabado',
+        spec1Options: ['LED Blanco Frío', 'LED Blanco Cálido', 'Neón Flex (Especificar color)', 'LED RGB / Control', 'Sin iluminación'],
+        spec2Label: 'Entrega / Servicio',
+        spec2Options: ['Incluye instalación', 'Entrega en local', 'Envío a domicilio'],
+        main: '#c8d400',
+        sec: '#18181b'
+      },
+      estampados: {
+        subtitle: 'Estampados, Sublimación y Bordados',
+        useDimensions: false,
+        dimUnit: 'cm',
+        categories: ['Camisetas', 'Buzos / Hoodies', 'Gorras', 'Mugs / Termos', 'Uniformes', 'Bordados'],
+        spec1Label: 'Técnica / Material',
+        spec1Options: ['DTF Full Color', 'Sublimación', 'Vinilo Textil', 'Serigrafía', 'Bordado Computarizado'],
+        spec2Label: 'Entrega / Envío',
+        spec2Options: ['Recoge en local', 'Domicilio urbano', 'Envío nacional'],
+        main: '#7c3aed',
+        sec: '#1e1b4b'
+      },
+      carpinteria: {
+        subtitle: 'Carpintería y Muebles a Medida',
+        useDimensions: true,
+        dimUnit: 'cm',
+        categories: ['Cocinas', 'Closets', 'Escritorios', 'Puertas', 'Muebles TV', 'Repisas'],
+        spec1Label: 'Material / Acabado',
+        spec1Options: ['RH Melamina', 'MDF Pintado Poliuretano', 'Madera Maciza', 'Enchapado Natural'],
+        spec2Label: 'Instalación / Transporte',
+        spec2Options: ['Incluye transporte e instalación', 'Solo fabricación (recoge en taller)', 'Envío sin instalación'],
+        main: '#d97706',
+        sec: '#292524'
+      },
+      pasteleria: {
+        subtitle: 'Repostería y Pastelería Personalizada',
+        useDimensions: false,
+        dimUnit: 'cm',
+        categories: ['Tortas Temáticas', 'Cupcakes', 'Mesas Dulces', 'Desayunos Sorpresa', 'Postres'],
+        spec1Label: 'Sabor / Cobertura',
+        spec1Options: ['Vainilla / Crema', 'Chocolate / Arequipe', 'Red Velvet / Queso Crema', 'Fondant Personalizado', 'Frutos Rojos'],
+        spec2Label: 'Modalidad de Entrega',
+        spec2Options: ['Recoge en tienda', 'Domicilio programado', 'Montaje en evento'],
+        main: '#e11d48',
+        sec: '#4c0519'
+      },
+      imprenta: {
+        subtitle: 'Imprenta, Litografía y Gran Formato',
+        useDimensions: true,
+        dimUnit: 'cm',
+        categories: ['Tarjetas', 'Volantes', 'Pendones / Lonas', 'Stickers / Vinilo', 'Empaques / Cajas', 'Catálogos'],
+        spec1Label: 'Papel / Sustrato',
+        spec1Options: ['Propalcote 300g + Plastificado', 'Adhesivo Vinilo', 'Lona Banner 13oz', 'Papel Bond / Ecológico'],
+        spec2Label: 'Entrega',
+        spec2Options: ['Entrega en local', 'Domicilio', 'Incluye instalación'],
+        main: '#dc2626',
+        sec: '#1f2937'
+      },
+      general: {
+        subtitle: 'Pedidos y Trabajos Personalizados',
+        useDimensions: true,
+        dimUnit: 'cm',
+        categories: ['Personalizado', 'Diseño a Medida', 'Reparación', 'Servicio Express', 'Combo / Paquete'],
+        spec1Label: 'Especificación / Material',
+        spec1Options: ['Estándar', 'Premium', 'Personalizado según diseño'],
+        spec2Label: 'Entrega / Servicio',
+        spec2Options: ['Entrega en local', 'Domicilio / Envío', 'Servicio a domicilio'],
+        main: '#2563eb',
+        sec: '#0f172a'
+      }
+    };
+
+    function todayISO(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function createDefaultAcrilicosBusiness(legacySettings = null, legacyOrders = null) {
+      const t = RUBRO_TEMPLATES.avisos;
+      const defaultOrders = [
+        {
+          id: 'ord-830',
+          number: 830,
+          dateReceived: todayISO(-2),
+          dateDelivery: todayISO(2),
+          workDays: 3,
+          stage: 'Producción',
+          category: 'Acrílico Luminoso',
+          spec1: 'LED Blanco Frío',
+          spec2: 'Incluye instalación',
+          seller: 'Alejandro',
+          client: {
+            name: 'Fernando Cerón',
+            phone: '321 606 8247',
+            doc: '6107285',
+            email: 'ceronmonozanavictoria@yahoo.com',
+            address: 'Pasto, Nariño'
+          },
+          items: [
+            { qty: 1, ref: 'Aviso en acrílico luminoso "Mi deseo" + Instalación', x: 215, y: 60, z: 8, unitPrice: 1470000 }
+          ],
+          notes: 'Pedido registrado desde el recibo físico #830. Incluye instalación completa y fuente 12V.',
+          payments: [
+            { date: todayISO(-3), amount: 700000, method: 'Efectivo', note: 'Abono inicial' }
+          ]
+        },
+        {
+          id: 'ord-831',
+          number: 831,
+          dateReceived: todayISO(-2),
+          dateDelivery: todayISO(0),
+          workDays: 1.5,
+          stage: 'Listo',
+          category: 'Avisos Neón',
+          spec1: 'Neón Flex (Especificar color)',
+          spec2: 'Entrega en local',
+          seller: 'Alejandro',
+          client: {
+            name: 'Café Aroma del Sur',
+            phone: '312 458 9910',
+            doc: '901234567-1',
+            email: 'contacto@aromasur.co',
+            address: 'Cra 27 # 16-40 Centro, Pasto'
+          },
+          items: [
+            { qty: 1, ref: 'Aviso Neón Flex logo taza de café sobre base acrílico transparente', x: 90, y: 65, z: 2, unitPrice: 480000 }
+          ],
+          notes: 'Color blanco cálido + amarillo. Perforaciones con dilatadores en acero.',
+          payments: [
+            { date: todayISO(-5), amount: 250000, method: 'Nequi', note: 'Abono inicial 50%' }
+          ]
+        }
+      ];
+
+      const migratedOrders = Array.isArray(legacyOrders)
+        ? legacyOrders.map(o => ({
+            ...o,
+            spec1: o.spec1 ?? o.lighting ?? t.spec1Options[0],
+            spec2: o.spec2 ?? o.installation ?? t.spec2Options[0]
+          }))
+        : defaultOrders;
+
+      return {
+        id: 'biz-acrilicos3d',
+        name: legacySettings?.name || 'Acrílicos 3D',
+        subtitle: legacySettings?.subtitle || 'Antes Clase Studio · Avisos Publicitarios',
+        nit: legacySettings?.nit || 'NIT: 1085324768-6 / RÉGIMEN SIMPLIFICADO',
+        address: legacySettings?.address || 'Calle 13 # 20-19 Las Américas, Pasto - Nariño',
+        email: legacySettings?.email || 'clasestudiopasto@gmail.com',
+        phone: legacySettings?.phone || '316 891 6803',
+        social: legacySettings?.social || '@clase_studio',
+        docTitle: legacySettings?.docTitle || 'FACTURA',
+        legalNote: legacySettings?.legalNote || 'Esta factura se asimila a una letra de cambio según el Art. 774 del código de comercio',
+        nextNumber: legacySettings?.nextNumber || 832,
+        currencySymbol: '$',
+        currencyLocale: 'es-CO',
+        logoDataUrl: '',
+        colors: { main: t.main, sec: t.sec },
+        useDimensions: t.useDimensions,
+        dimUnit: t.dimUnit,
+        categories: [...t.categories],
+        spec1Label: t.spec1Label,
+        spec1Options: [...t.spec1Options],
+        spec2Label: t.spec2Label,
+        spec2Options: [...t.spec2Options],
+        orders: migratedOrders
+      };
+    }
+
+    // =========================================================================
+    // ESTADO GLOBAL Y PERSISTENCIA
+    // =========================================================================
+    function loadStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) { return fallback; }
+    }
+
+    function saveStorage(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    let appState = loadStorage(STORAGE_KEY_V2, null);
+    if (!appState || !Array.isArray(appState.businesses) || !appState.businesses.length) {
+      const legSettings = loadStorage(LEGACY_SETTINGS_KEY, null);
+      const legOrders = loadStorage(LEGACY_ORDERS_KEY, null);
+      const initialBiz = createDefaultAcrilicosBusiness(legSettings, legOrders);
+      appState = {
+        activeBusinessId: initialBiz.id,
+        businesses: [initialBiz]
+      };
+      saveStorage(STORAGE_KEY_V2, appState);
+    }
+
+    function persistState() {
+      saveStorage(STORAGE_KEY_V2, appState);
+    }
+
+    function getBiz() {
+      let b = appState.businesses.find(x => x.id === appState.activeBusinessId);
+      if (!b) {
+        b = appState.businesses[0];
+        appState.activeBusinessId = b.id;
+      }
+      return b;
+    }
+
+    let currentTab = 'pedidos';
+    let selectedCategory = '';
+    let formItems = [];
+    let activeReceiptOrderId = null;
+
+    // =========================================================================
+    // UTILIDADES DE COLOR, CONTRASTE Y FORMATO
+    // =========================================================================
+    function isValidHex(hex) {
+      return /^#[0-9a-fA-F]{6}$/.test(hex || '');
+    }
+
+    function getYIQ(hex) {
+      if (!isValidHex(hex)) return 0;
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return (r * 299 + g * 587 + b * 114) / 1000;
+    }
+
+    function getContrastColor(hex) {
+      if (!isValidHex(hex)) return '#ffffff';
+      return getYIQ(hex) >= 152 ? '#111827' : '#ffffff';
+    }
+
+    function getAccentOnBg(accentHex, bgHex) {
+      return Math.abs(getYIQ(accentHex) - getYIQ(bgHex)) >= 75 ? accentHex : getContrastColor(bgHex);
+    }
+
+    function hexWithAlpha(hex, alpha) {
+      if (!isValidHex(hex)) return `rgba(200,212,0,${alpha})`;
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function applyBrandTheme() {
+      const biz = getBiz();
+      const main = isValidHex(biz.colors?.main) ? biz.colors.main : '#c8d400';
+      const sec = isValidHex(biz.colors?.sec) ? biz.colors.sec : '#18181b';
+      const shell = document.getElementById('app-shell');
+      shell.style.setProperty('--brand-main', main);
+      shell.style.setProperty('--brand-main-fg', getContrastColor(main));
+      shell.style.setProperty('--brand-sec', sec);
+      shell.style.setProperty('--brand-sec-fg', getContrastColor(sec));
+    }
+
+    function getInitials(name) {
+      const parts = String(name || 'TP').trim().split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return String(name || 'TP').slice(0, 2).toUpperCase();
+    }
+
+    function formatMoney(num, biz = getBiz()) {
+      const n = Math.round((Number(num) || 0) * 100) / 100;
+      const sym = biz.currencySymbol || '$';
+      const loc = biz.currencyLocale || 'es-CO';
+      const hasDecimals = Math.abs(n % 1) > 0.001;
+      return sym + n.toLocaleString(loc, { minimumFractionDigits: hasDecimals ? 2 : 0, maximumFractionDigits: 2 });
+    }
+
+    function getOrderTotal(order) {
+      return (order.items || []).reduce((acc, it) => acc + (Number(it.qty) || 0) * (Number(it.unitPrice) || 0), 0);
+    }
+
+    function getOrderPaid(order) {
+      return (order.payments || []).reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+    }
+
+    function getOrderBalance(order) {
+      return Math.max(0, getOrderTotal(order) - getOrderPaid(order));
+    }
+
+    function formatDateES(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-');
+      return (y && m && d) ? `${d}/${m}/${y}` : iso;
+    }
+
+    function getDeliveryStatus(order) {
+      if (order.stage === 'Entregado') return { label: 'Entregado', tone: 'muted', daysDiff: 999 };
+      if (!order.dateDelivery) return { label: 'Sin fecha', tone: 'muted', daysDiff: 999 };
+      const today = new Date(todayISO() + 'T00:00:00');
+      const target = new Date(order.dateDelivery + 'T00:00:00');
+      const diff = Math.round((target - today) / 86400000);
+      if (diff < 0) return { label: `Vencido hace ${Math.abs(diff)} d`, tone: 'error', daysDiff: diff };
+      if (diff === 0) return { label: 'Entrega HOY', tone: 'warning', daysDiff: 0 };
+      if (diff === 1) return { label: 'Entrega mañana', tone: 'warning', daysDiff: 1 };
+      if (diff <= 2) return { label: `En ${diff} días`, tone: 'warning', daysDiff: diff };
+      return { label: `En ${diff} días`, tone: 'success', daysDiff: diff };
+    }
+
+    function badgeToneClass(tone) {
+      if (tone === 'error') return 'bg-[var(--error)]/15 text-[var(--error)] border border-[var(--error)]/30';
+      if (tone === 'warning') return 'bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/30';
+      if (tone === 'success') return 'bg-[var(--success)]/15 text-[var(--success)] border border-[var(--success)]/30';
+      return 'bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)]';
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    // =========================================================================
+    // HEADER, SELECTOR DE LOCALES Y NAVEGACIÓN
+    // =========================================================================
+    function renderHeader() {
+      applyBrandTheme();
+      const biz = getBiz();
+      const main = biz.colors?.main || '#c8d400';
+      const sec = biz.colors?.sec || '#18181b';
+
+      const logoWrap = document.getElementById('header-logo-wrap');
+      if (biz.logoDataUrl) {
+        logoWrap.style.background = 'transparent';
+        logoWrap.innerHTML = `<img src="${biz.logoDataUrl}" alt="Logo ${escapeHTML(biz.name)}" class="w-full h-full object-cover rounded-full" />`;
+      } else {
+        logoWrap.style.background = sec;
+        logoWrap.innerHTML = `<span class="font-extrabold text-sm tracking-tight" style="color:${getAccentOnBg(main, sec)}">${escapeHTML(getInitials(biz.name))}</span>`;
+      }
+
+      document.getElementById('header-brand-name').textContent = biz.name || 'Mi Taller';
+      const badgeEl = document.getElementById('header-brand-badge');
+      if (biz.subtitle) {
+        badgeEl.textContent = biz.subtitle.split('·')[0].trim();
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.classList.add('hidden');
+      }
+      const subParts = [biz.address, biz.phone ? `Tel: ${biz.phone}` : '', biz.social].filter(Boolean);
+      document.getElementById('header-brand-sub').textContent = subParts.join(' · ') || 'Gestión de pedidos personalizados';
+
+      // Selector de locales
+      const switcher = document.getElementById('workspace-switcher');
+      switcher.innerHTML = appState.businesses
+        .map(b => `<option value="${b.id}" ${b.id === biz.id ? 'selected' : ''}>${escapeHTML(b.name)}</option>`)
+        .join('');
+    }
+
+    function switchBusiness(id) {
+      appState.activeBusinessId = id;
+      persistState();
+      renderHeader();
+      switchTab('pedidos');
+      showToast(`Local activo: ${getBiz().name}`);
+    }
+
+    function openNewBusinessModal() {
+      document.getElementById('nb-name').value = '';
+      document.getElementById('nb-phone').value = '';
+      document.getElementById('nb-rubro').value = 'general';
+      document.getElementById('nb-color').value = '#2563eb';
+      document.getElementById('modal-new-business').classList.remove('hidden');
+    }
+
+    function createNewBusiness(e) {
+      e.preventDefault();
+      const name = document.getElementById('nb-name').value.trim();
+      const rubroKey = document.getElementById('nb-rubro').value;
+      const phone = document.getElementById('nb-phone').value.trim();
+      const mainColor = document.getElementById('nb-color').value || '#2563eb';
+      const tpl = RUBRO_TEMPLATES[rubroKey] || RUBRO_TEMPLATES.general;
+
+      const newBiz = {
+        id: 'biz-' + Date.now(),
+        name,
+        subtitle: tpl.subtitle,
+        nit: '',
+        address: '',
+        email: '',
+        phone,
+        social: '',
+        docTitle: 'ORDEN DE PEDIDO',
+        legalNote: 'Gracias por su compra. Para iniciar producción se requiere abono del 50%.',
+        nextNumber: 1,
+        currencySymbol: '$',
+        currencyLocale: 'es-CO',
+        logoDataUrl: '',
+        colors: { main: mainColor, sec: tpl.sec },
+        useDimensions: tpl.useDimensions,
+        dimUnit: tpl.dimUnit,
+        categories: [...tpl.categories],
+        spec1Label: tpl.spec1Label,
+        spec1Options: [...tpl.spec1Options],
+        spec2Label: tpl.spec2Label,
+        spec2Options: [...tpl.spec2Options],
+        orders: []
+      };
+
+      appState.businesses.push(newBiz);
+      appState.activeBusinessId = newBiz.id;
+      persistState();
+      closeModal('modal-new-business');
+      renderHeader();
+      switchTab('ajustes');
+      showToast(`Local "${name}" creado — ahora puedes subir su logo y ajustar datos`);
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['pedidos', 'nuevo', 'logistica', 'clientes', 'ajustes'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ' + (
+          active
+            ? 'brand-btn font-bold'
+            : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)]'
+        );
+      });
+
+      const settingsBtn = document.getElementById('header-settings-btn');
+      if (settingsBtn) {
+        settingsBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs transition cursor-pointer ' + (
+          tab === 'ajustes'
+            ? 'brand-btn font-bold'
+            : 'font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90'
+        );
+      }
+
+      if (tab === 'pedidos') renderOrders();
+      if (tab === 'logistica') renderLogistics();
+      if (tab === 'clientes') renderClients();
+      if (tab === 'ajustes') populateSettingsForm();
+    }
+
+    // =========================================================================
+    // VISTA 1: PEDIDOS Y CAJA
+    // =========================================================================
+    function renderKPIs() {
+      const biz = getBiz();
+      const orders = biz.orders || [];
+      const activeOrders = orders.filter(o => o.stage !== 'Entregado');
+      const urgentOrders = activeOrders.filter(o => getDeliveryStatus(o).daysDiff <= 2);
+      const totalReceivable = orders.reduce((s, o) => s + getOrderBalance(o), 0);
+      const totalCollected = orders.reduce((s, o) => s + getOrderPaid(o), 0);
+
+      const cards = [
+        { label: 'Pedidos en proceso', value: activeOrders.length, sub: `${orders.length} registrados en este local`, tone: 'text-[var(--foreground)]' },
+        { label: 'Entregas urgentes (≤2d)', value: urgentOrders.length, sub: urgentOrders.length ? 'Revisar tablero de logística' : 'Todo al día', tone: urgentOrders.length ? 'text-[var(--warning)]' : 'text-[var(--success)]' },
+        { label: 'Abonos recaudados', value: formatMoney(totalCollected), sub: 'Total ingresado en caja', tone: 'text-[var(--success)]' },
+        { label: 'Saldo por cobrar', value: formatMoney(totalReceivable), sub: 'Pendiente contra entrega', tone: totalReceivable > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]' }
+      ];
+
+      document.getElementById('kpi-grid').innerHTML = cards.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4">
+          <p class="text-xs text-[var(--muted-foreground)] font-medium">${c.label}</p>
+          <p class="text-lg sm:text-xl font-bold font-mono tabular-nums mt-1 ${c.tone}">${c.value}</p>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1 truncate">${c.sub}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderOrders() {
+      renderKPIs();
+      const biz = getBiz();
+      const orders = biz.orders || [];
+      const q = (document.getElementById('search-orders').value || '').trim().toLowerCase();
+      const stageFilter = document.getElementById('filter-stage').value;
+      const payFilter = document.getElementById('filter-payment').value;
+
+      const filtered = orders
+        .filter(o => {
+          if (stageFilter !== 'all' && o.stage !== stageFilter) return false;
+          const bal = getOrderBalance(o);
+          if (payFilter === 'pendiente' && bal <= 0) return false;
+          if (payFilter === 'pagado' && bal > 0) return false;
+          if (!q) return true;
+          const haystack = [
+            o.number, o.client?.name, o.client?.phone, o.client?.doc, o.category, o.notes,
+            ...(o.items || []).map(i => i.ref)
+          ].join(' ').toLowerCase();
+          return haystack.includes(q);
+        })
+        .sort((a, b) => Number(b.number) - Number(a.number));
+
+      const container = document.getElementById('orders-container');
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center space-y-2">
+            <p class="text-sm font-semibold">No hay pedidos para mostrar en ${escapeHTML(biz.name)}</p>
+            <p class="text-xs text-[var(--muted-foreground)]">Crea tu primer pedido o limpia los filtros activos.</p>
+            <button onclick="openNewOrderForm()" class="brand-btn mt-2 px-4 py-2 rounded-lg text-xs font-bold cursor-pointer">+ Tomar primer pedido</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(o => {
+        const total = getOrderTotal(o);
+        const paid = getOrderPaid(o);
+        const bal = getOrderBalance(o);
+        const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+        const delivery = getDeliveryStatus(o);
+        const firstItem = (o.items && o.items[0]) ? o.items[0] : { ref: 'Sin descripción' };
+        const dims = biz.useDimensions
+          ? [firstItem.x, firstItem.y, firstItem.z].filter(v => v !== '' && v !== null && v !== undefined && Number(v) > 0).join(' × ')
+          : '';
+        const extraItemsCount = (o.items?.length || 1) - 1;
+
+        return `
+          <article class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 transition">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+                    #${escapeHTML(o.number)}
+                  </span>
+                  <h3 class="text-sm font-bold truncate">${escapeHTML(o.client?.name || 'Cliente sin nombre')}</h3>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">
+                    ${escapeHTML(o.category || 'Pedido')}
+                  </span>
+                  <span class="text-xs px-2 py-0.5 rounded-full font-medium ${badgeToneClass(delivery.tone)}">
+                    ${escapeHTML(delivery.label)} · ${formatDateES(o.dateDelivery)}
+                  </span>
+                </div>
+                <p class="text-xs text-[var(--foreground)] font-medium">
+                  ${escapeHTML(firstItem.ref)}
+                  ${dims ? `<span class="text-[var(--muted-foreground)] font-mono ml-1">(${dims} ${escapeHTML(biz.dimUnit || 'cm')})</span>` : ''}
+                  ${extraItemsCount > 0 ? `<span class="font-semibold ml-1 text-[var(--link)]">+${extraItemsCount} ítem(s)</span>` : ''}
+                </p>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">
+                  <span>Tel: <strong class="text-[var(--foreground)]">${escapeHTML(o.client?.phone || '—')}</strong></span>
+                  ${o.spec2 ? `<span>·</span><span>${escapeHTML(o.spec2)}</span>` : ''}
+                  ${o.spec1 ? `<span>·</span><span>${escapeHTML(o.spec1)}</span>` : ''}
+                </div>
+              </div>
+
+              <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                <select onchange="quickUpdateStage('${o.id}', this.value)" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] font-medium cursor-pointer">
+                  ${STAGES.map(s => `<option value="${s.id}" ${o.stage === s.id ? 'selected' : ''}>${s.short}</option>`).join('')}
+                </select>
+                <div class="text-right">
+                  <p class="text-sm font-bold font-mono tabular-nums">${formatMoney(total)}</p>
+                  <p class="text-xs font-mono tabular-nums ${bal > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]'}">
+                    ${bal > 0 ? `Saldo: ${formatMoney(bal)}` : 'Pagado 100%'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-[var(--card-border)] flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                <div class="w-full max-w-[200px] h-2 rounded-full bg-[var(--border)] overflow-hidden shrink-0">
+                  <div class="h-full bg-[var(--success)]" style="width:${pct}%"></div>
+                </div>
+                <span class="text-xs text-[var(--muted-foreground)] font-mono tabular-nums whitespace-nowrap">
+                  Abono: <strong class="text-[var(--foreground)]">${formatMoney(paid)}</strong> (${pct}%)
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="openReceiptModal('${o.id}')" class="brand-btn px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">
+                  Recibo / PDF
+                </button>
+                <button onclick="openPaymentModal('${o.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+                  + Abono
+                </button>
+                <button onclick="editOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+                  Editar
+                </button>
+                <button onclick="deleteOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--error)] hover:bg-[var(--error)]/10 cursor-pointer">
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function quickUpdateStage(id, newStage) {
+      const biz = getBiz();
+      const ord = biz.orders.find(o => o.id === id);
+      if (!ord) return;
+      ord.stage = newStage;
+      persistState();
+      showToast(`Pedido #${ord.number} movido a: ${newStage}`);
+      if (currentTab === 'pedidos') renderOrders();
+      if (currentTab === 'logistica') renderLogistics();
+    }
+
+    function deleteOrder(id) {
+      const biz = getBiz();
+      const ord = biz.orders.find(o => o.id === id);
+      if (!ord) return;
+      if (!confirm(`¿Eliminar el pedido #${ord.number} de ${ord.client?.name}?`)) return;
+      biz.orders = biz.orders.filter(o => o.id !== id);
+      persistState();
+      showToast(`Pedido #${ord.number} eliminado`);
+      renderOrders();
+    }
+
+    // =========================================================================
+    // VISTA 2: FORMULARIO TOMAR / EDITAR PEDIDO
+    // =========================================================================
+    function renderCategoryChips() {
+      const biz = getBiz();
+      const cats = biz.categories?.length ? biz.categories : ['Personalizado'];
+      if (!cats.includes(selectedCategory)) selectedCategory = cats[0];
+      const el = document.getElementById('category-chips');
+      el.innerHTML = cats.map((cat, idx) => {
+        const active = selectedCategory === cat;
+        return `
+          <button type="button" onclick="selectCategoryIndex(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+            active
+              ? 'brand-pill-active'
+              : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-80'
+          }">${escapeHTML(cat)}</button>
+        `;
+      }).join('');
+    }
+
+    function selectCategoryIndex(idx) {
+      const cats = getBiz().categories || [];
+      if (cats[idx]) {
+        selectedCategory = cats[idx];
+        renderCategoryChips();
+      }
+    }
+
+    function populateSpecSelects(val1 = '', val2 = '') {
+      const biz = getBiz();
+      document.getElementById('f-spec1-label').textContent = biz.spec1Label || 'Especificación 1';
+      document.getElementById('f-spec2-label').textContent = biz.spec2Label || 'Especificación 2';
+
+      const opts1 = biz.spec1Options?.length ? [...biz.spec1Options] : ['Estándar'];
+      if (val1 && !opts1.includes(val1)) opts1.unshift(val1);
+      document.getElementById('f-spec1').innerHTML = opts1.map(o => `<option value="${escapeHTML(o)}" ${o === val1 ? 'selected' : ''}>${escapeHTML(o)}</option>`).join('');
+
+      const opts2 = biz.spec2Options?.length ? [...biz.spec2Options] : ['Entrega en local'];
+      if (val2 && !opts2.includes(val2)) opts2.unshift(val2);
+      document.getElementById('f-spec2').innerHTML = opts2.map(o => `<option value="${escapeHTML(o)}" ${o === val2 ? 'selected' : ''}>${escapeHTML(o)}</option>`).join('');
+    }
+
+    function populateQuickClientDropdown() {
+      const clients = Object.values(getUniqueClientsMap()).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      const sel = document.getElementById('quick-client-select');
+      sel.innerHTML = '<option value="">Cargar cliente guardado...</option>' +
+        clients.map((c, idx) => `<option value="${idx}">${escapeHTML(c.name)} (${escapeHTML(c.phone || 'sin tel')})</option>`).join('');
+      window.__savedClientsList = clients;
+    }
+
+    function fillClientFromSaved(idx) {
+      if (idx === '') return;
+      const c = window.__savedClientsList?.[Number(idx)];
+      if (!c) return;
+      document.getElementById('f-client-name').value = c.name || '';
+      document.getElementById('f-client-phone').value = c.phone || '';
+      document.getElementById('f-client-doc').value = c.doc || '';
+      document.getElementById('f-client-email').value = c.email || '';
+      document.getElementById('f-client-address').value = c.address || '';
+    }
+
+    function openNewOrderForm(prefillClient = null, prefillDeliveryDate = null, prefillWorkDays = null) {
+      const biz = getBiz();
+      document.getElementById('edit-order-id').value = '';
+      document.getElementById('form-title').textContent = `Nuevo Pedido — ${biz.name}`;
+      document.getElementById('save-btn-label').textContent = 'Guardar Pedido y Generar Recibo';
+
+      const maxNum = (biz.orders || []).reduce((m, o) => Math.max(m, Number(o.number) || 0), 0);
+      const nextNum = Math.max(Number(biz.nextNumber) || 1, maxNum + 1);
+      document.getElementById('f-number').value = nextNum;
+
+      document.getElementById('f-client-name').value = prefillClient?.name || '';
+      document.getElementById('f-client-phone').value = prefillClient?.phone || '';
+      document.getElementById('f-client-doc').value = prefillClient?.doc || '';
+      document.getElementById('f-client-email').value = prefillClient?.email || '';
+      document.getElementById('f-client-address').value = prefillClient?.address || '';
+      document.getElementById('f-seller').value = '';
+      document.getElementById('f-notes').value = '';
+      document.getElementById('f-stage').value = 'Recibido';
+      document.getElementById('f-work-days').value = prefillWorkDays || 1.5;
+      document.getElementById('f-date-received').value = todayISO(0);
+      const suggested = simulateNextDelivery(Number(prefillWorkDays) || 1.5, biz);
+      document.getElementById('f-date-delivery').value = prefillDeliveryDate || suggested.deliveryISO || todayISO(4);
+      document.getElementById('f-deposit').value = 0;
+      document.getElementById('f-payment-method').value = 'Efectivo';
+
+      selectedCategory = biz.categories?.[0] || 'Personalizado';
+      formItems = [{ qty: 1, ref: '', x: '', y: '', z: '', unitPrice: '' }];
+
+      populateQuickClientDropdown();
+      populateSpecSelects();
+      renderCategoryChips();
+      renderItemRows();
+      updateDeliveryHelper();
+      recalcFormTotals();
+      switchTab('nuevo');
+    }
+
+    function editOrder(id) {
+      const biz = getBiz();
+      const o = biz.orders.find(x => x.id === id);
+      if (!o) return;
+      document.getElementById('edit-order-id').value = o.id;
+      document.getElementById('form-title').textContent = `Editando Pedido #${o.number}`;
+      document.getElementById('save-btn-label').textContent = 'Guardar Cambios';
+
+      document.getElementById('f-number').value = o.number;
+      document.getElementById('f-client-name').value = o.client?.name || '';
+      document.getElementById('f-client-phone').value = o.client?.phone || '';
+      document.getElementById('f-client-doc').value = o.client?.doc || '';
+      document.getElementById('f-client-email').value = o.client?.email || '';
+      document.getElementById('f-client-address').value = o.client?.address || '';
+      document.getElementById('f-seller').value = o.seller || '';
+      document.getElementById('f-notes').value = o.notes || '';
+      document.getElementById('f-stage').value = o.stage || 'Recibido';
+      document.getElementById('f-work-days').value = o.workDays || 1.5;
+      document.getElementById('f-date-received').value = o.dateReceived || todayISO(0);
+      document.getElementById('f-date-delivery').value = o.dateDelivery || todayISO(5);
+      document.getElementById('f-deposit').value = getOrderPaid(o);
+      document.getElementById('f-payment-method').value = o.payments?.[0]?.method || 'Efectivo';
+
+      selectedCategory = o.category || biz.categories?.[0] || 'Personalizado';
+      formItems = (o.items || []).map(it => ({ ...it }));
+      if (!formItems.length) formItems = [{ qty: 1, ref: '', x: '', y: '', z: '', unitPrice: '' }];
+
+      populateQuickClientDropdown();
+      populateSpecSelects(o.spec1, o.spec2);
+      renderCategoryChips();
+      renderItemRows();
+      updateDeliveryHelper();
+      recalcFormTotals();
+      switchTab('nuevo');
+    }
+
+    function addOrderItemRow() {
+      formItems.push({ qty: 1, ref: '', x: '', y: '', z: '', unitPrice: '' });
+      renderItemRows();
+      recalcFormTotals();
+    }
+
+    function removeOrderItemRow(idx) {
+      if (formItems.length <= 1) return;
+      formItems.splice(idx, 1);
+      renderItemRows();
+      recalcFormTotals();
+    }
+
+    function updateItemField(idx, field, val) {
+      formItems[idx][field] = val;
+      recalcFormTotals();
+      const biz = getBiz();
+      const areaEl = document.getElementById(`item-area-${idx}`);
+      if (areaEl && biz.useDimensions) {
+        const x = Number(formItems[idx].x) || 0;
+        const y = Number(formItems[idx].y) || 0;
+        const unit = biz.dimUnit || 'cm';
+        if (x > 0 && y > 0 && unit === 'cm') areaEl.textContent = `Área aprox: ${((x * y) / 10000).toFixed(2)} m²`;
+        else if (x > 0 && y > 0 && unit === 'm') areaEl.textContent = `Área aprox: ${(x * y).toFixed(2)} m²`;
+        else areaEl.textContent = '';
+      }
+      const subEl = document.getElementById(`item-subtotal-${idx}`);
+      if (subEl) {
+        subEl.textContent = formatMoney((Number(formItems[idx].qty) || 0) * (Number(formItems[idx].unitPrice) || 0));
+      }
+    }
+
+    function renderItemRows() {
+      const biz = getBiz();
+      const useDims = biz.useDimensions !== false;
+      const unit = biz.dimUnit || 'cm';
+      const container = document.getElementById('items-editor-list');
+
+      container.innerHTML = formItems.map((it, idx) => {
+        const x = Number(it.x) || 0;
+        const y = Number(it.y) || 0;
+        let areaText = '';
+        if (useDims && x > 0 && y > 0 && unit === 'cm') areaText = `Área aprox: ${((x * y) / 10000).toFixed(2)} m²`;
+        else if (useDims && x > 0 && y > 0 && unit === 'm') areaText = `Área aprox: ${(x * y).toFixed(2)} m²`;
+        const sub = (Number(it.qty) || 0) * (Number(it.unitPrice) || 0);
+
+        return `
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-[var(--muted-foreground)]">Ítem #${idx + 1}</span>
+              <div class="flex items-center gap-3">
+                <span id="item-area-${idx}" class="text-xs text-[var(--muted-foreground)] font-mono">${areaText}</span>
+                ${formItems.length > 1 ? `<button type="button" onclick="removeOrderItemRow(${idx})" class="text-xs text-[var(--error)] hover:underline cursor-pointer">Quitar</button>` : ''}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div class="sm:col-span-2">
+                <label class="block text-xs text-[var(--muted-foreground)] mb-1">Cant.</label>
+                <input type="number" min="1" required value="${escapeHTML(it.qty)}" oninput="updateItemField(${idx}, 'qty', this.value)" class="w-full px-2.5 py-2 text-xs font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div class="${useDims ? 'sm:col-span-10' : 'sm:col-span-5'}">
+                <label class="block text-xs text-[var(--muted-foreground)] mb-1">Referencia / Descripción *</label>
+                <input type="text" required placeholder="Describe el producto o trabajo personalizado..." value="${escapeHTML(it.ref)}" oninput="updateItemField(${idx}, 'ref', this.value)" class="w-full px-2.5 py-2 text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+
+              ${useDims ? `
+                <div class="sm:col-span-2">
+                  <label class="block text-xs text-[var(--muted-foreground)] mb-1">Ancho X (${escapeHTML(unit)})</label>
+                  <input type="number" min="0" step="0.5" placeholder="0" value="${escapeHTML(it.x)}" oninput="updateItemField(${idx}, 'x', this.value)" class="w-full px-2.5 py-2 text-xs font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs text-[var(--muted-foreground)] mb-1">Alto Y (${escapeHTML(unit)})</label>
+                  <input type="number" min="0" step="0.5" placeholder="0" value="${escapeHTML(it.y)}" oninput="updateItemField(${idx}, 'y', this.value)" class="w-full px-2.5 py-2 text-xs font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs text-[var(--muted-foreground)] mb-1">Fondo Z (${escapeHTML(unit)})</label>
+                  <input type="number" min="0" step="0.5" placeholder="0" value="${escapeHTML(it.z)}" oninput="updateItemField(${idx}, 'z', this.value)" class="w-full px-2.5 py-2 text-xs font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+                </div>
+              ` : ''}
+
+              <div class="${useDims ? 'sm:col-span-3' : 'sm:col-span-3'}">
+                <label class="block text-xs text-[var(--muted-foreground)] mb-1">Valor Unitario *</label>
+                <input type="number" min="0" step="any" required placeholder="0" value="${escapeHTML(it.unitPrice)}" oninput="updateItemField(${idx}, 'unitPrice', this.value)" class="w-full px-2.5 py-2 text-xs font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+              </div>
+              <div class="${useDims ? 'sm:col-span-3' : 'sm:col-span-2'} flex flex-col justify-end">
+                <span class="text-xs text-[var(--muted-foreground)] mb-1">Subtotal</span>
+                <div id="item-subtotal-${idx}" class="px-2.5 py-2 text-xs font-bold font-mono tabular-nums rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] truncate">
+                  ${formatMoney(sub)}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setFormWorkDays(days) {
+      document.getElementById('f-work-days').value = days;
+      updateDeliveryHelper();
+    }
+
+    function applySuggestedDateToForm(iso) {
+      document.getElementById('f-date-delivery').value = iso;
+      updateDeliveryHelper();
+    }
+
+    function updateDeliveryHelper() {
+      const biz = getBiz();
+      const r = document.getElementById('f-date-received').value;
+      const e = document.getElementById('f-date-delivery').value;
+      const wd = Math.max(0.25, Number(document.getElementById('f-work-days')?.value) || 1);
+      const editId = document.getElementById('edit-order-id')?.value || '';
+      const el = document.getElementById('delivery-days-info');
+      const sugEl = document.getElementById('suggested-delivery-row');
+
+      if (r && e) {
+        const diff = Math.round((isoToLocalDate(e) - isoToLocalDate(r)) / 86400000);
+        const hrs = Math.round(wd * getBizHoursPerDay(biz) * 10) / 10;
+        if (diff < 0) el.textContent = '⚠ La fecha de entrega es anterior al inicio.';
+        else el.textContent = `Dedicación: ${wd} día(s) (${hrs}h) en un plazo de ${diff + 1} día(s).`;
+      } else {
+        el.textContent = '';
+      }
+
+      if (sugEl) {
+        const sim = simulateNextDelivery(wd, biz, editId, r || todayISO(0));
+        if (sim.deliveryISO) {
+          const d = isoToLocalDate(sim.deliveryISO);
+          const nice = `${DAYS_FULL_ES[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTHS_SHORT_ES[d.getMonth()]}`;
+          sugEl.innerHTML = `
+            <span class="text-xs text-[var(--muted-foreground)]">Según tu carga real: <strong class="text-[var(--foreground)]">${nice}</strong></span>
+            <button type="button" onclick="applySuggestedDateToForm('${sim.deliveryISO}')" class="px-2 py-1 rounded-md text-xs font-semibold bg-[var(--card)] border border-[var(--border)] hover:opacity-80 cursor-pointer whitespace-nowrap">Usar fecha</button>
+          `;
+        } else {
+          sugEl.innerHTML = '';
+        }
+      }
+    }
+
+    function recalcFormTotals() {
+      const total = formItems.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.unitPrice) || 0), 0);
+      const deposit = Number(document.getElementById('f-deposit').value) || 0;
+      const balance = Math.max(0, total - deposit);
+      const pct = total > 0 ? Math.min(100, Math.round((deposit / total) * 100)) : 0;
+
+      document.getElementById('summary-total').textContent = formatMoney(total);
+      const balEl = document.getElementById('summary-balance');
+      balEl.textContent = formatMoney(balance);
+      balEl.className = 'text-base font-bold font-mono tabular-nums ' + (balance > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]');
+      document.getElementById('summary-progress-bar').style.width = pct + '%';
+      document.getElementById('summary-progress-text').textContent = `${pct}% abonado` + (deposit > total && total > 0 ? ' (supera el total)' : '');
+    }
+
+    function setHalfDeposit() {
+      const total = formItems.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.unitPrice) || 0), 0);
+      document.getElementById('f-deposit').value = Math.round(total / 2);
+      recalcFormTotals();
+    }
+
+    function saveOrder(e) {
+      e.preventDefault();
+      const biz = getBiz();
+      const editId = document.getElementById('edit-order-id').value;
+      const num = Number(document.getElementById('f-number').value);
+      const depositVal = Number(document.getElementById('f-deposit').value) || 0;
+      const payMethod = document.getElementById('f-payment-method').value;
+      const dateReceived = document.getElementById('f-date-received').value;
+
+      const cleanItems = formItems.map(it => ({
+        qty: Math.max(1, Number(it.qty) || 1),
+        ref: (it.ref || '').trim(),
+        x: it.x !== '' ? Number(it.x) : '',
+        y: it.y !== '' ? Number(it.y) : '',
+        z: it.z !== '' ? Number(it.z) : '',
+        unitPrice: Math.max(0, Number(it.unitPrice) || 0)
+      }));
+
+      const payload = {
+        id: editId || ('ord-' + Date.now()),
+        number: num,
+        dateReceived,
+        dateDelivery: document.getElementById('f-date-delivery').value,
+        workDays: Math.max(0.25, Number(document.getElementById('f-work-days')?.value) || 1),
+        stage: document.getElementById('f-stage').value,
+        category: selectedCategory,
+        spec1: document.getElementById('f-spec1').value,
+        spec2: document.getElementById('f-spec2').value,
+        seller: document.getElementById('f-seller').value.trim(),
+        client: {
+          name: document.getElementById('f-client-name').value.trim(),
+          phone: document.getElementById('f-client-phone').value.trim(),
+          doc: document.getElementById('f-client-doc').value.trim(),
+          email: document.getElementById('f-client-email').value.trim(),
+          address: document.getElementById('f-client-address').value.trim()
+        },
+        items: cleanItems,
+        notes: document.getElementById('f-notes').value.trim(),
+        payments: []
+      };
+
+      if (editId) {
+        const idx = biz.orders.findIndex(o => o.id === editId);
+        const prev = biz.orders[idx];
+        const prevPaid = getOrderPaid(prev);
+        if (depositVal === prevPaid) payload.payments = prev.payments || [];
+        else if (depositVal > 0) payload.payments = [{ date: dateReceived, amount: depositVal, method: payMethod, note: 'Abono actualizado' }];
+        biz.orders[idx] = payload;
+        showToast(`Pedido #${num} actualizado`);
+      } else {
+        if (depositVal > 0) payload.payments = [{ date: dateReceived, amount: depositVal, method: payMethod, note: 'Abono inicial' }];
+        biz.orders.push(payload);
+        if (num >= (Number(biz.nextNumber) || 0)) biz.nextNumber = num + 1;
+        showToast(`Pedido #${num} guardado`);
+      }
+
+      persistState();
+      switchTab('pedidos');
+      if (!editId) openReceiptModal(payload.id);
+    }
+
+    // =========================================================================
+    // VISTA 3: LOGÍSTICA, CARGA REAL DE TALLER Y CALENDARIO (GANTT + MENSUAL)
+    // =========================================================================
+    let logisticsSubView = 'board';     // 'board' | 'calendar'
+    let calendarMode = 'timeline';      // 'timeline' | 'month'
+    let calendarAnchorDate = new Date();
+    let selectedCalendarISO = todayISO(0);
+    let simWorkDays = 1.5;
+
+    const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const MONTHS_SHORT_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const DAYS_SHORT_ES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const DAYS_FULL_ES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const BAR_COLORS = ['#0ea5e9', '#8b5cf6', '#f59e0b', '#ec4899', '#10b981', '#ef4444'];
+
+    function dateToISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function isoToLocalDate(iso) {
+      const [y, m, d] = String(iso || todayISO(0)).split('-').map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+
+    function addDaysISO(iso, delta) {
+      const d = isoToLocalDate(iso);
+      d.setDate(d.getDate() + delta);
+      return dateToISO(d);
+    }
+
+    function getBizHoursPerDay(biz = getBiz()) {
+      return Math.max(2, Number(biz.hoursPerDay) || 8);
+    }
+
+    function isBizSundayClosed(biz = getBiz()) {
+      return biz.closedSunday !== false;
+    }
+
+    function isWorkingDayISO(iso, biz = getBiz()) {
+      const d = isoToLocalDate(iso);
+      if (d.getDay() === 0 && isBizSundayClosed(biz)) return false;
+      return true;
+    }
+
+    // Reparte las horas reales de cada pedido activo entre sus días laborales (Inicio -> Entrega)
+    function computeDailyWorkloadMap(biz = getBiz(), excludeOrderId = '') {
+      const hoursPerDay = getBizHoursPerDay(biz);
+      const map = {}; // iso -> { usedHours, working: [{order, hours}], deliveries: [order] }
+
+      const ensure = iso => {
+        if (!map[iso]) map[iso] = { usedHours: 0, working: [], deliveries: [] };
+        return map[iso];
+      };
+
+      (biz.orders || []).forEach(o => {
+        if (o.id === excludeOrderId) return;
+        if (o.dateDelivery) ensure(o.dateDelivery).deliveries.push(o);
+        if (o.stage === 'Entregado') return;
+
+        const startISO = o.dateReceived || o.dateDelivery || todayISO(0);
+        const endISO = o.dateDelivery || startISO;
+        const totalHours = Math.max(0.25, Number(o.workDays) || 1) * hoursPerDay;
+
+        const workDates = [];
+        let cursor = startISO <= endISO ? startISO : endISO;
+        const limitEnd = startISO <= endISO ? endISO : startISO;
+        let safety = 0;
+        while (cursor <= limitEnd && safety < 120) {
+          if (isWorkingDayISO(cursor, biz)) workDates.push(cursor);
+          cursor = addDaysISO(cursor, 1);
+          safety++;
+        }
+        if (!workDates.length) workDates.push(limitEnd);
+
+        const perDay = totalHours / workDates.length;
+        workDates.forEach(iso => {
+          const entry = ensure(iso);
+          entry.usedHours += perDay;
+          entry.working.push({ order: o, hours: perDay });
+        });
+      });
+
+      return map;
+    }
+
+    // Simula cuándo termina un trabajo de N días de dedicación usando los huecos libres reales
+    function simulateNextDelivery(workDays, biz = getBiz(), excludeOrderId = '', fromISO = null) {
+      const hoursPerDay = getBizHoursPerDay(biz);
+      const workload = computeDailyWorkloadMap(biz, excludeOrderId);
+      let remaining = Math.max(0.25, Number(workDays) || 1) * hoursPerDay;
+      const startFrom = fromISO && fromISO >= todayISO(0) ? fromISO : todayISO(0);
+      const allocatedDays = [];
+
+      let cursor = startFrom;
+      for (let i = 0; i < 90 && remaining > 0.05; i++) {
+        if (isWorkingDayISO(cursor, biz)) {
+          const used = workload[cursor]?.usedHours || 0;
+          const free = Math.max(0, hoursPerDay - used);
+          if (free >= 0.5) {
+            const take = Math.min(free, remaining);
+            allocatedDays.push({ iso: cursor, hours: take });
+            remaining -= take;
+          }
+        }
+        if (remaining > 0.05) cursor = addDaysISO(cursor, 1);
+      }
+
+      return {
+        startISO: allocatedDays[0]?.iso || startFrom,
+        deliveryISO: allocatedDays[allocatedDays.length - 1]?.iso || cursor,
+        allocatedDays,
+        allocatedSet: new Set(allocatedDays.map(a => a.iso))
+      };
+    }
+
+    function getDayLoadSummary(iso, workloadMap, biz = getBiz()) {
+      const hoursPerDay = getBizHoursPerDay(biz);
+      const workingDay = isWorkingDayISO(iso, biz);
+      const rec = workloadMap[iso] || { usedHours: 0, working: [], deliveries: [] };
+      const used = Math.round(rec.usedHours * 10) / 10;
+      const free = Math.max(0, Math.round((hoursPerDay - used) * 10) / 10);
+      const pct = Math.min(100, Math.round((used / hoursPerDay) * 100));
+      const isPast = iso < todayISO(0);
+
+      let status = 'free';
+      if (!workingDay && used === 0) status = 'closed';
+      else if (pct >= 85) status = 'full';
+      else if (pct >= 35) status = 'partial';
+      else status = 'free';
+
+      return { iso, workingDay, isPast, used, free, hoursPerDay, pct, status, working: rec.working, deliveries: rec.deliveries };
+    }
+
+    function setLogisticsSubView(view) {
+      logisticsSubView = view;
+      renderLogistics();
+    }
+
+    function setCalendarMode(mode) {
+      calendarMode = mode;
+      renderCalendar();
+    }
+
+    function setSimWorkDays(days) {
+      simWorkDays = Math.max(0.25, Number(days) || 1);
+      renderCalendar();
+    }
+
+    function shiftCalendar(dir) {
+      if (calendarMode === 'month') {
+        calendarAnchorDate = new Date(calendarAnchorDate.getFullYear(), calendarAnchorDate.getMonth() + dir, 1);
+      } else {
+        calendarAnchorDate = new Date(calendarAnchorDate.getFullYear(), calendarAnchorDate.getMonth(), calendarAnchorDate.getDate() + dir * 7);
+      }
+      renderCalendar();
+    }
+
+    function jumpCalendarToday() {
+      calendarAnchorDate = new Date();
+      selectedCalendarISO = todayISO(0);
+      renderCalendar();
+    }
+
+    function updateCalendarSettings() {
+      const biz = getBiz();
+      biz.hoursPerDay = Math.max(2, Math.min(24, Number(document.getElementById('cal-hours-per-day').value) || 8));
+      biz.closedSunday = document.getElementById('cal-closed-sunday').checked;
+      persistState();
+      renderCalendar();
+      showToast(`Jornada actualizada: ${biz.hoursPerDay} h/día`);
+    }
+
+    function selectCalendarDay(iso) {
+      selectedCalendarISO = iso;
+      renderCalendar();
+    }
+
+    function scheduleForDate(iso, workDays = null) {
+      openNewOrderForm(null, iso, workDays || simWorkDays);
+      showToast(`Pedido listo para entregar el ${formatDateES(iso)}`);
+    }
+
+    function renderLogistics() {
+      const boardBtn = document.getElementById('subview-btn-board');
+      const calBtn = document.getElementById('subview-btn-calendar');
+      const boardView = document.getElementById('logistics-board-view');
+      const calView = document.getElementById('logistics-calendar-view');
+      const boardLegend = document.getElementById('logistics-board-legend');
+
+      const isBoard = logisticsSubView === 'board';
+      boardView.classList.toggle('hidden', !isBoard);
+      boardLegend.classList.toggle('hidden', !isBoard);
+      calView.classList.toggle('hidden', isBoard);
+
+      boardBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs transition cursor-pointer ' +
+        (isBoard ? 'brand-btn font-bold' : 'font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)]');
+      calBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs transition cursor-pointer ' +
+        (!isBoard ? 'brand-btn font-bold' : 'font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)]');
+
+      if (!isBoard) {
+        renderCalendar();
+        return;
+      }
+
+      const biz = getBiz();
+      const board = document.getElementById('logistics-board');
+      const columns = [
+        { id: 'Recibido', title: '1. Recibido', desc: 'Por pasar a diseño / revisión' },
+        { id: 'Diseño', title: '2. Diseño / Aprobación', desc: 'Confirmar detalles con cliente' },
+        { id: 'Producción', title: '3. En Producción', desc: 'Fabricación en taller' },
+        { id: 'Listo', title: '4. Listo para Entrega', desc: 'Coordinar entrega y saldo' }
+      ];
+      const nextMap = { Recibido: 'Diseño', Diseño: 'Producción', Producción: 'Listo', Listo: 'Entregado' };
+
+      board.innerHTML = columns.map(col => {
+        const list = (biz.orders || [])
+          .filter(o => o.stage === col.id)
+          .sort((a, b) => (a.dateDelivery || '9999').localeCompare(b.dateDelivery || '9999'));
+        const nextStage = nextMap[col.id];
+
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-col gap-3">
+            <div class="flex items-center justify-between pb-2 border-b border-[var(--card-border)]">
+              <div>
+                <h3 class="text-xs font-bold">${col.title}</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">${col.desc}</p>
+              </div>
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">${list.length}</span>
+            </div>
+
+            <div class="space-y-2.5 flex-1">
+              ${list.length ? list.map(o => {
+                const del = getDeliveryStatus(o);
+                const bal = getOrderBalance(o);
+                const ref = o.items?.[0]?.ref || 'Sin detalle';
+                const wd = Number(o.workDays) || 1;
+                return `
+                  <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] space-y-2">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="font-mono text-xs font-bold">#${o.number} <span class="text-[var(--muted-foreground)] font-normal">· ${wd}d</span></span>
+                      <span class="text-xs px-2 py-0.5 rounded-full font-medium ${badgeToneClass(del.tone)}">${del.label}</span>
+                    </div>
+                    <div>
+                      <p class="text-xs font-bold truncate">${escapeHTML(o.client?.name)}</p>
+                      <p class="text-xs text-[var(--muted-foreground)] line-clamp-2 mt-0.5">${escapeHTML(ref)}</p>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                      <span>Entrega: <strong class="text-[var(--foreground)]">${formatDateES(o.dateDelivery)}</strong></span>
+                      <span class="${bal > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]'} font-mono font-semibold">
+                        ${bal > 0 ? formatMoney(bal) : 'Pagado'}
+                      </span>
+                    </div>
+                    <div class="flex items-center gap-1.5 pt-1">
+                      <button onclick="quickUpdateStage('${o.id}', '${nextStage}')" class="brand-btn flex-1 py-1.5 px-2 rounded-md text-xs font-bold cursor-pointer">
+                        Avanzar → ${nextStage}
+                      </button>
+                      <button onclick="openReceiptModal('${o.id}')" class="py-1.5 px-2 rounded-md text-xs bg-[var(--card)] border border-[var(--border)] hover:opacity-80 cursor-pointer">
+                        Recibo
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('') : `<p class="text-xs text-[var(--muted-foreground)] text-center py-6">Sin pedidos en esta etapa</p>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSimulatorBar(sim, biz) {
+      const presets = [
+        { d: 0.5, label: 'Sencillo (0.5d)' },
+        { d: 1.5, label: 'Medio (1.5d)' },
+        { d: 3, label: 'Complejo (3d)' },
+        { d: 5, label: 'Grande (5d)' }
+      ];
+      const delD = isoToLocalDate(sim.deliveryISO);
+      const delNice = `${DAYS_FULL_ES[delD.getDay()]} ${delD.getDate()} ${MONTHS_SHORT_ES[delD.getMonth()]}`;
+
+      document.getElementById('calendar-simulator-bar').innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold">¿Cuándo entregar el próximo trabajo?</span>
+          <div class="flex flex-wrap items-center gap-1">
+            ${presets.map(p => `
+              <button type="button" onclick="setSimWorkDays(${p.d})" class="px-2.5 py-1 rounded-md text-xs border transition cursor-pointer ${
+                Math.abs(simWorkDays - p.d) < 0.01
+                  ? 'brand-pill-active font-bold'
+                  : 'bg-[var(--content)] border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+              }">${p.label}</button>
+            `).join('')}
+            <input type="number" min="0.25" max="30" step="0.25" value="${simWorkDays}" onchange="setSimWorkDays(this.value)" title="Días de trabajo personalizados" class="w-14 px-2 py-1 text-xs font-mono font-bold text-center rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div class="text-xs">
+            <span class="text-[var(--muted-foreground)]">Entrega realista:</span>
+            <strong class="ml-1 text-sm text-[var(--foreground)]">${delNice}</strong>
+          </div>
+          <button onclick="scheduleForDate('${sim.deliveryISO}', ${simWorkDays})" class="brand-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap">
+            + Agendar aquí
+          </button>
+        </div>
+      `;
+    }
+
+    function loadColorBar(status) {
+      if (status === 'full') return 'bg-[var(--error)]';
+      if (status === 'partial') return 'bg-[var(--warning)]';
+      if (status === 'free') return 'bg-[var(--success)]';
+      return 'bg-[var(--muted-foreground)]/30';
+    }
+
+    function loadTextColor(status) {
+      if (status === 'full') return 'text-[var(--error)]';
+      if (status === 'partial') return 'text-[var(--warning)]';
+      if (status === 'free') return 'text-[var(--success)]';
+      return 'text-[var(--muted-foreground)]';
+    }
+
+    function loadSoftBgStyle(status, isPast) {
+      if (isPast || status === 'closed') return '';
+      if (status === 'full') return 'background: color-mix(in srgb, var(--error) 10%, var(--content));';
+      if (status === 'partial') return 'background: color-mix(in srgb, var(--warning) 9%, var(--content));';
+      return 'background: color-mix(in srgb, var(--success) 7%, var(--content));';
+    }
+
+    function renderCalendar() {
+      const biz = getBiz();
+      document.getElementById('cal-hours-per-day').value = getBizHoursPerDay(biz);
+      document.getElementById('cal-closed-sunday').checked = isBizSundayClosed(biz);
+
+      const tBtn = document.getElementById('cal-mode-timeline');
+      const mBtn = document.getElementById('cal-mode-month');
+      tBtn.className = 'px-2.5 py-1 rounded-md text-xs transition cursor-pointer ' +
+        (calendarMode === 'timeline' ? 'brand-btn font-bold' : 'font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)]');
+      mBtn.className = 'px-2.5 py-1 rounded-md text-xs transition cursor-pointer ' +
+        (calendarMode === 'month' ? 'brand-btn font-bold' : 'font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)]');
+
+      const workloadMap = computeDailyWorkloadMap(biz);
+      const sim = simulateNextDelivery(simWorkDays, biz);
+      renderSimulatorBar(sim, biz);
+
+      if (calendarMode === 'timeline') {
+        renderTimelineView(workloadMap, sim, biz);
+      } else {
+        renderMonthlyHeatmapView(workloadMap, sim, biz);
+      }
+    }
+
+    // VISTA GANTT / LÍNEA DE TIEMPO DE 14 DÍAS (LA MÁS CLARA PARA TALLERES)
+    function renderTimelineView(workloadMap, sim, biz) {
+      const startD = new Date(calendarAnchorDate.getFullYear(), calendarAnchorDate.getMonth(), calendarAnchorDate.getDate());
+      const days = [];
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(startD.getFullYear(), startD.getMonth(), startD.getDate() + i);
+        const iso = dateToISO(d);
+        days.push({ d, iso, info: getDayLoadSummary(iso, workloadMap, biz) });
+      }
+      const firstD = days[0].d;
+      const lastD = days[days.length - 1].d;
+      document.getElementById('calendar-period-title').textContent =
+        `${firstD.getDate()} ${MONTHS_SHORT_ES[firstD.getMonth()]} – ${lastD.getDate()} ${MONTHS_SHORT_ES[lastD.getMonth()]} ${lastD.getFullYear()}`;
+
+      const todayStr = todayISO(0);
+      const activeOrders = (biz.orders || [])
+        .filter(o => o.stage !== 'Entregado')
+        .sort((a, b) => (a.dateDelivery || '9999').localeCompare(b.dateDelivery || '9999'));
+
+      const headerCols = days.map(({ d, iso, info }) => {
+        const isToday = iso === todayStr;
+        const isSug = iso === sim.deliveryISO;
+        return `
+          <button type="button" onclick="selectCalendarDay('${iso}')" class="p-2 text-center border-r border-[var(--border)] last:border-r-0 transition cursor-pointer ${
+            selectedCalendarISO === iso ? 'bg-[var(--secondary)]' : ''
+          }" style="${isSug ? 'box-shadow: inset 0 2px 0 var(--brand-main);' : ''}">
+            <div class="text-xs font-medium text-[var(--muted-foreground)]">${DAYS_FULL_ES[d.getDay()].slice(0, 3)}</div>
+            <div class="text-xs font-mono font-bold mt-0.5 ${isToday ? 'brand-step-badge inline-flex items-center justify-center w-6 h-6 rounded-full' : ''}">${d.getDate()}</div>
+            <div class="w-full h-1.5 rounded-full bg-[var(--border)] overflow-hidden mt-1.5">
+              <div class="h-full ${loadColorBar(info.status)}" style="width:${info.status === 'closed' ? 100 : Math.max(info.pct, info.used > 0 ? 12 : 0)}%"></div>
+            </div>
+            <div class="text-xs font-mono font-semibold mt-1 ${loadTextColor(info.status)}">
+              ${info.status === 'closed' ? 'Desc' : info.pct >= 95 ? 'Lleno' : `${info.free}h`}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const orderRows = activeOrders.map((o, idx) => {
+        const color = BAR_COLORS[idx % BAR_COLORS.length];
+        const startISO = o.dateReceived || o.dateDelivery;
+        const endISO = o.dateDelivery || startISO;
+        const wd = Number(o.workDays) || 1;
+
+        const cells = days.map(({ iso }) => {
+          const inRange = iso >= startISO && iso <= endISO && isWorkingDayISO(iso, biz);
+          const isEnd = iso === endISO;
+          const isStart = iso === startISO;
+          return `
+            <div class="border-r border-[var(--border)]/60 last:border-r-0 h-10 flex items-center px-0.5">
+              ${inRange ? `
+                <div onclick="openReceiptModal('${o.id}')" title="#${o.number} ${escapeHTML(o.client?.name)} (${wd}d de trabajo · Entrega ${formatDateES(endISO)})" class="h-6 w-full cursor-pointer flex items-center justify-end pr-1 text-xs font-bold text-white transition hover:opacity-85 ${isStart ? 'rounded-l-md' : ''} ${isEnd ? 'rounded-r-md' : ''}" style="background:${color};opacity:${isEnd ? 1 : 0.72}">
+                  ${isEnd ? '✓' : ''}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="grid border-t border-[var(--border)] items-center" style="grid-template-columns: 200px repeat(14, minmax(46px, 1fr));">
+            <div class="px-3 py-2 border-r border-[var(--border)] min-w-0">
+              <button onclick="openReceiptModal('${o.id}')" class="text-left w-full hover:underline cursor-pointer">
+                <p class="text-xs font-bold truncate"><span class="font-mono text-[var(--muted-foreground)]">#${o.number}</span> ${escapeHTML(o.client?.name)}</p>
+                <p class="text-xs text-[var(--muted-foreground)] truncate">${wd}d · Entrega ${formatDateES(endISO)}</p>
+              </button>
+            </div>
+            ${cells}
+          </div>
+        `;
+      }).join('');
+
+      // Fila punteada del próximo trabajo simulado
+      const simCells = days.map(({ iso }) => {
+        const inSim = sim.allocatedSet.has(iso);
+        const isEnd = iso === sim.deliveryISO;
+        return `
+          <div class="border-r border-[var(--border)]/60 last:border-r-0 h-10 flex items-center px-0.5">
+            ${inSim ? `
+              <div onclick="scheduleForDate('${sim.deliveryISO}', ${simWorkDays})" title="Espacio disponible para tu próximo trabajo (${simWorkDays}d)" class="h-6 w-full cursor-pointer rounded-md border-2 border-dashed flex items-center justify-center text-xs font-bold" style="border-color:var(--brand-main);background:color-mix(in srgb, var(--brand-main) 22%, transparent)">
+                ${isEnd ? '★' : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const simRow = `
+        <div class="grid border-t-2 border-[var(--border)] items-center bg-[var(--content)]/60" style="grid-template-columns: 200px repeat(14, minmax(46px, 1fr));">
+          <div class="px-3 py-2 border-r border-[var(--border)] min-w-0">
+            <p class="text-xs font-bold truncate">Nuevo pedido (${simWorkDays}d)</p>
+            <p class="text-xs text-[var(--muted-foreground)] truncate">Sugerido: ${formatDateES(sim.deliveryISO)}</p>
+          </div>
+          ${simCells}
+        </div>
+      `;
+
+      const detailHTML = buildCalendarDayDetailHTML(selectedCalendarISO, workloadMap, biz);
+
+      document.getElementById('calendar-body').innerHTML = `
+        <div class="space-y-4">
+          <div class="overflow-x-auto border border-[var(--border)] rounded-xl bg-[var(--content)]/30">
+            <div class="min-w-[850px]">
+              <div class="grid bg-[var(--content)]" style="grid-template-columns: 200px repeat(14, minmax(46px, 1fr));">
+                <div class="px-3 py-2 border-r border-[var(--border)] flex flex-col justify-center">
+                  <span class="text-xs font-bold">Trabajos en Taller</span>
+                  <span class="text-xs text-[var(--muted-foreground)]">Horas libres arriba</span>
+                </div>
+                ${headerCols}
+              </div>
+              ${orderRows || `<div class="p-6 text-center text-xs text-[var(--muted-foreground)] border-t border-[var(--border)]">No hay pedidos activos en taller — ¡todos los días están libres!</div>`}
+              ${simRow}
+            </div>
+          </div>
+
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3.5">
+            ${detailHTML}
+          </div>
+        </div>
+      `;
+    }
+
+    // VISTA MENSUAL COMPACTA (MAPA DE CALOR REAL DE HORAS LIBRES)
+    function renderMonthlyHeatmapView(workloadMap, sim, biz) {
+      const year = calendarAnchorDate.getFullYear();
+      const month = calendarAnchorDate.getMonth();
+      document.getElementById('calendar-period-title').textContent = `${MONTHS_ES[month]} ${year}`;
+
+      const firstDay = new Date(year, month, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+      const todayStr = todayISO(0);
+
+      let cellsHTML = '';
+      for (let i = 0; i < totalCells; i++) {
+        const d = new Date(year, month, 1 - startOffset + i);
+        const iso = dateToISO(d);
+        const inMonth = d.getMonth() === month;
+        const isToday = iso === todayStr;
+        const isSelected = iso === selectedCalendarISO;
+        const isSuggested = iso === sim.deliveryISO;
+        const inSim = sim.allocatedSet.has(iso);
+        const info = getDayLoadSummary(iso, workloadMap, biz);
+
+        const bgStyle = inMonth ? loadSoftBgStyle(info.status, info.isPast) : '';
+        const borderStyle = isSelected
+          ? 'border: 2px solid var(--brand-main);'
+          : isSuggested
+            ? 'border: 2px dashed var(--brand-main);'
+            : '';
+
+        const statusLabel = info.isPast
+          ? (info.deliveries.length ? `${info.deliveries.length} ent.` : '')
+          : info.status === 'closed'
+            ? 'Desc.'
+            : info.pct >= 95
+              ? 'Lleno'
+              : `${info.free}h`;
+
+        cellsHTML += `
+          <button type="button" onclick="selectCalendarDay('${iso}')" class="text-left p-2 rounded-lg border border-[var(--border)] transition min-h-[78px] flex flex-col justify-between gap-1 cursor-pointer ${
+            !inMonth ? 'opacity-30' : info.isPast ? 'opacity-50' : 'hover:opacity-90'
+          }" style="${bgStyle}${borderStyle}">
+            <div class="flex items-center justify-between gap-1 w-full">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-mono font-bold ${isToday ? 'brand-step-badge' : ''}">${d.getDate()}</span>
+              ${statusLabel ? `<span class="text-xs font-mono font-bold ${info.isPast ? 'text-[var(--muted-foreground)]' : loadTextColor(info.status)}">${statusLabel}</span>` : ''}
+            </div>
+
+            ${!info.isPast && info.status !== 'closed' ? `
+              <div class="w-full h-1.5 rounded-full bg-[var(--border)]/80 overflow-hidden">
+                <div class="h-full ${loadColorBar(info.status)}" style="width:${Math.max(info.pct, info.used > 0 ? 10 : 0)}%"></div>
+              </div>
+            ` : ''}
+
+            <div class="flex items-center justify-between gap-1 w-full text-xs text-[var(--muted-foreground)]">
+              <span class="truncate">
+                ${info.deliveries.length ? `📦 ${info.deliveries.length} ent.` : info.working.length ? `${info.working.length} en taller` : (isSuggested ? '★ Sugerida' : inSim ? '· Cupo' : '')}
+              </span>
+            </div>
+          </button>
+        `;
+      }
+
+      const detailHTML = buildCalendarDayDetailHTML(selectedCalendarISO, workloadMap, biz);
+
+      document.getElementById('calendar-body').innerHTML = `
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+          <div class="xl:col-span-8 overflow-x-auto">
+            <div class="min-w-[490px]">
+              <div class="grid grid-cols-7 gap-1.5 mb-1.5">
+                ${DAYS_SHORT_ES.map(d => `<div class="text-center text-xs font-bold text-[var(--muted-foreground)] py-1">${d}</div>`).join('')}
+              </div>
+              <div class="grid grid-cols-7 gap-1.5">${cellsHTML}</div>
+            </div>
+          </div>
+
+          <div class="xl:col-span-4 bg-[var(--content)] border border-[var(--border)] rounded-xl p-3.5">
+            ${detailHTML}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildCalendarDayDetailHTML(iso, workloadMap, biz) {
+      const d = isoToLocalDate(iso);
+      const info = getDayLoadSummary(iso, workloadMap, biz);
+      const title = `${DAYS_FULL_ES[d.getDay()]} ${d.getDate()} de ${MONTHS_ES[d.getMonth()]}`;
+
+      const workingHTML = info.working.length
+        ? info.working.map(({ order: o, hours }) => `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+              <div class="min-w-0">
+                <p class="font-bold truncate"><span class="font-mono text-[var(--muted-foreground)]">#${o.number}</span> ${escapeHTML(o.client?.name)}</p>
+                <p class="text-[var(--muted-foreground)] truncate">${escapeHTML(o.items?.[0]?.ref || '')}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="font-mono font-bold">${Math.round(hours * 10) / 10}h/d</span>
+                <button onclick="openReceiptModal('${o.id}')" class="block text-xs underline text-[var(--link)] cursor-pointer ml-auto">Recibo</button>
+              </div>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-[var(--muted-foreground)]">Sin trabajos asignados para fabricar este día.</p>`;
+
+      const delHTML = info.deliveries.length
+        ? `<div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+            <p class="text-xs font-bold">Entregas programadas hoy (${info.deliveries.length})</p>
+            ${info.deliveries.map(o => `
+              <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+                <span class="font-semibold truncate">#${o.number} · ${escapeHTML(o.client?.name)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)] shrink-0">${escapeHTML(o.stage)}</span>
+              </div>
+            `).join('')}
+          </div>`
+        : '';
+
+      return `
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+            <div>
+              <h4 class="text-sm font-bold capitalize">${title}</h4>
+              <p class="text-xs ${loadTextColor(info.status)} font-semibold">
+                ${info.status === 'closed'
+                  ? 'Día de descanso'
+                  : `${info.used}h ocupadas de ${info.hoursPerDay}h · Quedan ${info.free}h libres (${info.pct}%)`}
+              </p>
+            </div>
+            <button onclick="scheduleForDate('${iso}', ${simWorkDays})" class="brand-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">
+              + Agendar entrega aquí
+            </button>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-[var(--border)] overflow-hidden">
+            <div class="h-full ${loadColorBar(info.status)}" style="width:${info.pct}%"></div>
+          </div>
+
+          <div class="space-y-1.5">
+            <p class="text-xs font-bold">Trabajos en taller este día</p>
+            ${workingHTML}
+          </div>
+
+          ${delHTML}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VISTA 4: CLIENTES
+    // =========================================================================
+    function getUniqueClientsMap() {
+      const map = {};
+      (getBiz().orders || []).forEach(o => {
+        const key = (o.client?.phone || o.client?.name || 'sin-datos').trim().toLowerCase();
+        if (!map[key]) {
+          map[key] = { ...o.client, ordersCount: 0, totalSpent: 0, pendingBalance: 0 };
+        }
+        map[key].ordersCount += 1;
+        map[key].totalSpent += getOrderTotal(o);
+        map[key].pendingBalance += getOrderBalance(o);
+      });
+      return map;
+    }
+
+    function renderClients() {
+      const q = (document.getElementById('search-clients').value || '').trim().toLowerCase();
+      const clients = Object.values(getUniqueClientsMap())
+        .filter(c => !q || [c.name, c.phone, c.doc, c.email, c.address].join(' ').toLowerCase().includes(q))
+        .sort((a, b) => b.totalSpent - a.totalSpent);
+
+      const grid = document.getElementById('clients-grid');
+      if (!clients.length) {
+        grid.innerHTML = `<div class="col-span-full bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-xs text-[var(--muted-foreground)]">Aún no hay clientes registrados en este local.</div>`;
+        return;
+      }
+
+      window.__renderedClients = clients;
+      grid.innerHTML = clients.map((c, idx) => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-bold">${escapeHTML(c.name || 'Sin nombre')}</h3>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] font-mono">${c.ordersCount} pedido(s)</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] space-y-0.5">
+              <p>Tel: <strong class="text-[var(--foreground)]">${escapeHTML(c.phone || '—')}</strong></p>
+              ${c.doc ? `<p>CC/NIT: ${escapeHTML(c.doc)}</p>` : ''}
+              ${c.email ? `<p class="truncate">Email: ${escapeHTML(c.email)}</p>` : ''}
+              ${c.address ? `<p class="truncate">Dir: ${escapeHTML(c.address)}</p>` : ''}
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-[var(--card-border)] space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-[var(--muted-foreground)]">Total: <strong class="font-mono text-[var(--foreground)]">${formatMoney(c.totalSpent)}</strong></span>
+              <span class="font-mono font-semibold ${c.pendingBalance > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]'}">
+                ${c.pendingBalance > 0 ? 'Debe ' + formatMoney(c.pendingBalance) : 'Al día'}
+              </span>
+            </div>
+            <button onclick="openNewOrderForClientIndex(${idx})" class="w-full py-1.5 px-3 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+              + Nuevo pedido para este cliente
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openNewOrderForClientIndex(idx) {
+      const c = window.__renderedClients?.[idx];
+      if (c) openNewOrderForm(c);
+    }
+
+    // =========================================================================
+    // MODAL: REGISTRAR ABONOS
+    // =========================================================================
+    function openPaymentModal(id) {
+      const o = getBiz().orders.find(x => x.id === id);
+      if (!o) return;
+      const total = getOrderTotal(o);
+      const paid = getOrderPaid(o);
+      const bal = getOrderBalance(o);
+
+      document.getElementById('pay-order-id').value = o.id;
+      document.getElementById('pay-amount').value = bal > 0 ? bal : '';
+      document.getElementById('pay-date').value = todayISO(0);
+      document.getElementById('pay-note').value = '';
+
+      document.getElementById('payment-modal-info').innerHTML = `
+        <div class="flex justify-between"><span>Pedido:</span><strong>#${o.number} — ${escapeHTML(o.client?.name)}</strong></div>
+        <div class="flex justify-between"><span>Total:</span><strong class="font-mono">${formatMoney(total)}</strong></div>
+        <div class="flex justify-between"><span>Abonado:</span><strong class="font-mono text-[var(--success)]">${formatMoney(paid)}</strong></div>
+        <div class="flex justify-between"><span>Saldo pendiente:</span><strong class="font-mono text-[var(--warning)]">${formatMoney(bal)}</strong></div>
+      `;
+
+      const hist = document.getElementById('payment-history-list');
+      hist.innerHTML = (o.payments?.length)
+        ? `<p class="text-xs font-semibold text-[var(--muted-foreground)]">Historial de abonos</p>` +
+          o.payments.map(p => `
+            <div class="flex items-center justify-between text-xs py-1">
+              <span>${formatDateES(p.date)} · ${escapeHTML(p.method)} ${p.note ? `(${escapeHTML(p.note)})` : ''}</span>
+              <strong class="font-mono text-[var(--success)]">+${formatMoney(p.amount)}</strong>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-[var(--muted-foreground)]">Aún no hay abonos registrados.</p>`;
+
+      document.getElementById('modal-payment').classList.remove('hidden');
+    }
+
+    function fillFullBalance() {
+      const o = getBiz().orders.find(x => x.id === document.getElementById('pay-order-id').value);
+      if (o) document.getElementById('pay-amount').value = getOrderBalance(o);
+    }
+
+    function submitAdditionalPayment(e) {
+      e.preventDefault();
+      const o = getBiz().orders.find(x => x.id === document.getElementById('pay-order-id').value);
+      if (!o) return;
+      const amount = Number(document.getElementById('pay-amount').value) || 0;
+      if (amount <= 0) return;
+
+      o.payments = o.payments || [];
+      o.payments.push({
+        date: document.getElementById('pay-date').value || todayISO(0),
+        amount,
+        method: document.getElementById('pay-method').value,
+        note: document.getElementById('pay-note').value.trim()
+      });
+
+      persistState();
+      closeModal('modal-payment');
+      showToast(`Abono de ${formatMoney(amount)} registrado al pedido #${o.number}`);
+      renderOrders();
+    }
+
+    // =========================================================================
+    // VISTA 5: CONFIGURACIÓN DEL LOCAL, LOGO Y COLORES
+    // =========================================================================
+    function populateSettingsForm() {
+      const biz = getBiz();
+      document.getElementById('s-name').value = biz.name || '';
+      document.getElementById('s-subtitle').value = biz.subtitle || '';
+      document.getElementById('s-nit').value = biz.nit || '';
+      document.getElementById('s-phone').value = biz.phone || '';
+      document.getElementById('s-address').value = biz.address || '';
+      document.getElementById('s-email').value = biz.email || '';
+      document.getElementById('s-social').value = biz.social || '';
+      document.getElementById('s-doc-title').value = biz.docTitle || 'ORDEN DE PEDIDO';
+      document.getElementById('s-next-number').value = biz.nextNumber || 1;
+      document.getElementById('s-legal').value = biz.legalNote || '';
+
+      const curVal = `${biz.currencySymbol || '$'}|${biz.currencyLocale || 'es-CO'}`;
+      const curSel = document.getElementById('s-currency');
+      if ([...curSel.options].some(op => op.value === curVal)) curSel.value = curVal;
+
+      document.getElementById('s-categories').value = (biz.categories || []).join(', ');
+      document.getElementById('s-spec1-label').value = biz.spec1Label || '';
+      document.getElementById('s-spec1-options').value = (biz.spec1Options || []).join(', ');
+      document.getElementById('s-spec2-label').value = biz.spec2Label || '';
+      document.getElementById('s-spec2-options').value = (biz.spec2Options || []).join(', ');
+      document.getElementById('s-use-dims').checked = biz.useDimensions !== false;
+      document.getElementById('s-dim-unit').value = biz.dimUnit || 'cm';
+
+      const main = biz.colors?.main || '#c8d400';
+      const sec = biz.colors?.sec || '#18181b';
+      document.getElementById('s-color-main').value = main;
+      document.getElementById('s-color-main-hex').value = main.toUpperCase();
+      document.getElementById('s-color-sec').value = sec;
+      document.getElementById('s-color-sec-hex').value = sec.toUpperCase();
+      document.getElementById('apply-template-select').value = '';
+
+      renderPalettePresets();
+      renderSettingsLogoPreview();
+      renderLiveBrandPreview();
+    }
+
+    function renderPalettePresets() {
+      const biz = getBiz();
+      document.getElementById('palette-presets').innerHTML = PALETTES.map((p, i) => {
+        const active = (biz.colors?.main || '').toLowerCase() === p.main.toLowerCase();
+        return `
+          <button type="button" onclick="applyPalettePreset(${i})" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs border transition cursor-pointer ${
+            active ? 'border-[var(--foreground)] bg-[var(--secondary)] font-bold' : 'border-[var(--border)] bg-[var(--content)] hover:opacity-85'
+          }">
+            <span class="flex shrink-0 rounded-full overflow-hidden border border-black/20">
+              <span class="w-3.5 h-3.5 block" style="background:${p.main}"></span>
+              <span class="w-3.5 h-3.5 block" style="background:${p.sec}"></span>
+            </span>
+            <span class="truncate">${p.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function applyPalettePreset(idx) {
+      const p = PALETTES[idx];
+      if (!p) return;
+      const biz = getBiz();
+      biz.colors = { main: p.main, sec: p.sec };
+      document.getElementById('s-color-main').value = p.main;
+      document.getElementById('s-color-main-hex').value = p.main.toUpperCase();
+      document.getElementById('s-color-sec').value = p.sec;
+      document.getElementById('s-color-sec-hex').value = p.sec.toUpperCase();
+      persistState();
+      renderHeader();
+      renderPalettePresets();
+      renderSettingsLogoPreview();
+      renderLiveBrandPreview();
+      showToast(`Paleta "${p.name}" aplicada`);
+    }
+
+    function syncColorInput(which, val) {
+      const biz = getBiz();
+      biz.colors = biz.colors || { main: '#c8d400', sec: '#18181b' };
+      biz.colors[which] = val;
+      document.getElementById(`s-color-${which}-hex`).value = val.toUpperCase();
+      applyBrandTheme();
+      renderHeader();
+      renderSettingsLogoPreview();
+      renderLiveBrandPreview();
+    }
+
+    function syncHexInput(which, val) {
+      const v = val.trim();
+      if (!isValidHex(v)) return;
+      const biz = getBiz();
+      biz.colors = biz.colors || { main: '#c8d400', sec: '#18181b' };
+      biz.colors[which] = v;
+      document.getElementById(`s-color-${which}`).value = v;
+      applyBrandTheme();
+      renderHeader();
+      renderSettingsLogoPreview();
+      renderLiveBrandPreview();
+    }
+
+    function renderSettingsLogoPreview() {
+      const biz = getBiz();
+      const box = document.getElementById('settings-logo-preview');
+      if (biz.logoDataUrl) {
+        box.style.background = 'transparent';
+        box.innerHTML = `<img src="${biz.logoDataUrl}" alt="Logo" class="w-full h-full object-cover rounded-full" />`;
+      } else {
+        box.style.background = biz.colors?.sec || '#18181b';
+        box.innerHTML = `<span class="text-xl font-extrabold" style="color:${getAccentOnBg(biz.colors?.main || '#c8d400', biz.colors?.sec || '#18181b')}">${escapeHTML(getInitials(biz.name))}</span>`;
+      }
+    }
+
+    function renderLiveBrandPreview() {
+      const biz = getBiz();
+      const main = biz.colors?.main || '#c8d400';
+      const sec = biz.colors?.sec || '#18181b';
+      const secFg = getContrastColor(sec);
+      const previewName = document.getElementById('s-name')?.value || biz.name;
+      const previewSub = document.getElementById('s-subtitle')?.value || biz.subtitle;
+
+      const logoHTML = biz.logoDataUrl
+        ? `<img src="${biz.logoDataUrl}" class="w-12 h-12 rounded-full object-cover border border-zinc-200 shrink-0" />`
+        : `<div class="w-12 h-12 rounded-full flex items-center justify-center font-extrabold text-sm shrink-0" style="background:${sec};color:${getAccentOnBg(main, sec)}">${escapeHTML(getInitials(previewName))}</div>`;
+
+      document.getElementById('live-brand-preview').innerHTML = `
+        <div style="background:${main};height:8px;width:100%"></div>
+        <div class="p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${logoHTML}
+            <div class="min-w-0">
+              <p class="text-sm font-extrabold text-zinc-900 truncate">${escapeHTML(previewName)}</p>
+              <p class="text-xs text-zinc-600 truncate">${escapeHTML(previewSub)}</p>
+            </div>
+          </div>
+          <div class="px-2.5 py-1 rounded-md text-xs font-bold shrink-0" style="background:${sec};color:${secFg}">
+            TOTAL: ${formatMoney(150000)}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          // Optimizar imagen a máx 320px manteniendo proporción
+          const MAX = 320;
+          let w = img.width;
+          let h = img.height;
+          if (w > MAX || h > MAX) {
+            if (w >= h) { h = Math.round((h * MAX) / w); w = MAX; }
+            else { w = Math.round((w * MAX) / h); h = MAX; }
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = c.toDataURL('image/png');
+          const biz = getBiz();
+          biz.logoDataUrl = dataUrl;
+          persistState();
+          renderHeader();
+          renderSettingsLogoPreview();
+          renderLiveBrandPreview();
+          showToast('Logo cargado y aplicado');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function removeBusinessLogo() {
+      const biz = getBiz();
+      biz.logoDataUrl = '';
+      persistState();
+      renderHeader();
+      renderSettingsLogoPreview();
+      renderLiveBrandPreview();
+      showToast('Logo removido');
+    }
+
+    function applyRubroPresetToCurrent(key) {
+      if (!key || !RUBRO_TEMPLATES[key]) return;
+      const tpl = RUBRO_TEMPLATES[key];
+      document.getElementById('s-categories').value = tpl.categories.join(', ');
+      document.getElementById('s-spec1-label').value = tpl.spec1Label;
+      document.getElementById('s-spec1-options').value = tpl.spec1Options.join(', ');
+      document.getElementById('s-spec2-label').value = tpl.spec2Label;
+      document.getElementById('s-spec2-options').value = tpl.spec2Options.join(', ');
+      document.getElementById('s-use-dims').checked = tpl.useDimensions;
+      document.getElementById('s-dim-unit').value = tpl.dimUnit;
+      showToast('Plantilla cargada — presiona "Guardar todos los cambios" para aplicarla');
+    }
+
+    function parseCommaList(str, fallback) {
+      const list = String(str || '').split(',').map(s => s.trim()).filter(Boolean);
+      return list.length ? list : fallback;
+    }
+
+    function saveBusinessSettings(e) {
+      e.preventDefault();
+      const biz = getBiz();
+      biz.name = document.getElementById('s-name').value.trim() || 'Mi Taller';
+      biz.subtitle = document.getElementById('s-subtitle').value.trim();
+      biz.nit = document.getElementById('s-nit').value.trim();
+      biz.phone = document.getElementById('s-phone').value.trim();
+      biz.address = document.getElementById('s-address').value.trim();
+      biz.email = document.getElementById('s-email').value.trim();
+      biz.social = document.getElementById('s-social').value.trim();
+      biz.docTitle = document.getElementById('s-doc-title').value;
+      biz.nextNumber = Math.max(1, Number(document.getElementById('s-next-number').value) || 1);
+      biz.legalNote = document.getElementById('s-legal').value.trim();
+
+      const [sym, loc] = (document.getElementById('s-currency').value || '$|es-CO').split('|');
+      biz.currencySymbol = sym;
+      biz.currencyLocale = loc;
+
+      biz.categories = parseCommaList(document.getElementById('s-categories').value, ['Personalizado']);
+      biz.spec1Label = document.getElementById('s-spec1-label').value.trim() || 'Especificación 1';
+      biz.spec1Options = parseCommaList(document.getElementById('s-spec1-options').value, ['Estándar']);
+      biz.spec2Label = document.getElementById('s-spec2-label').value.trim() || 'Entrega / Servicio';
+      biz.spec2Options = parseCommaList(document.getElementById('s-spec2-options').value, ['Entrega en local']);
+      biz.useDimensions = document.getElementById('s-use-dims').checked;
+      biz.dimUnit = document.getElementById('s-dim-unit').value;
+
+      const mainHex = document.getElementById('s-color-main').value;
+      const secHex = document.getElementById('s-color-sec').value;
+      biz.colors = { main: mainHex, sec: secHex };
+
+      persistState();
+      renderHeader();
+      renderLiveBrandPreview();
+      showToast(`Configuración de "${biz.name}" guardada`);
+    }
+
+    function deleteCurrentBusiness() {
+      if (appState.businesses.length <= 1) {
+        alert('Debe existir al menos un local configurado. Puedes editar sus datos o crear otro local primero.');
+        return;
+      }
+      const biz = getBiz();
+      if (!confirm(`¿Eliminar el local "${biz.name}" y todos sus ${biz.orders.length} pedido(s)?`)) return;
+      appState.businesses = appState.businesses.filter(b => b.id !== biz.id);
+      appState.activeBusinessId = appState.businesses[0].id;
+      persistState();
+      renderHeader();
+      switchTab('pedidos');
+      showToast('Local eliminado');
+    }
+
+    // =========================================================================
+    // MODAL RECIBO DIGITAL + DESCARGA PDF REAL / PNG / WHATSAPP / HTML
+    // =========================================================================
+    function openReceiptModal(id) {
+      const biz = getBiz();
+      const o = biz.orders.find(x => x.id === id);
+      if (!o) return;
+      activeReceiptOrderId = id;
+
+      const total = getOrderTotal(o);
+      const paid = getOrderPaid(o);
+      const bal = getOrderBalance(o);
+      const main = biz.colors?.main || '#c8d400';
+      const sec = biz.colors?.sec || '#18181b';
+      const secFg = getContrastColor(sec);
+      const useDims = biz.useDimensions !== false;
+      const unit = biz.dimUnit || 'cm';
+
+      const logoHTML = biz.logoDataUrl
+        ? `<img src="${biz.logoDataUrl}" alt="Logo" class="w-14 h-14 rounded-full object-cover border border-zinc-200 shrink-0" />`
+        : `<div class="w-14 h-14 rounded-full flex items-center justify-center font-extrabold text-base shrink-0" style="background:${sec};color:${getAccentOnBg(main, sec)}">${escapeHTML(getInitials(biz.name))}</div>`;
+
+      const rowsHTML = (o.items || []).map(it => {
+        const sub = (Number(it.qty) || 0) * (Number(it.unitPrice) || 0);
+        return `
+          <tr class="receipt-soft-row border-b border-zinc-200">
+            <td class="py-2.5 px-2 text-center font-mono font-semibold">${escapeHTML(it.qty)}</td>
+            <td class="py-2.5 px-3">${escapeHTML(it.ref)}</td>
+            ${useDims ? `
+              <td class="py-2.5 px-1.5 text-center font-mono">${it.x || '—'}</td>
+              <td class="py-2.5 px-1.5 text-center font-mono">${it.y || '—'}</td>
+              <td class="py-2.5 px-1.5 text-center font-mono">${it.z || '—'}</td>
+            ` : ''}
+            <td class="py-2.5 px-2.5 text-right font-mono">${formatMoney(it.unitPrice)}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono font-bold">${formatMoney(sub)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const footerCats = (biz.categories || []).slice(0, 6);
+
+      document.getElementById('receipt-printable').innerHTML = `
+        <div style="background:${main};height:10px;width:100%"></div>
+
+        <div class="p-5 sm:p-7 space-y-5 text-xs">
+          <div class="flex flex-col sm:flex-row justify-between gap-4 pb-4 border-b-2 border-zinc-200">
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-3">
+                ${logoHTML}
+                <div>
+                  <h2 class="text-xl font-extrabold tracking-tight text-zinc-900 leading-tight">${escapeHTML(biz.name)}</h2>
+                  ${biz.subtitle ? `<p class="text-xs font-semibold text-zinc-600">${escapeHTML(biz.subtitle)}</p>` : ''}
+                </div>
+              </div>
+              ${biz.nit ? `<p class="text-xs text-zinc-600 font-medium">${escapeHTML(biz.nit)}</p>` : ''}
+              <div class="text-xs text-zinc-700 space-y-0.5 pt-1">
+                ${biz.address ? `<p><strong>Dir:</strong> ${escapeHTML(biz.address)}</p>` : ''}
+                <p>
+                  ${biz.phone ? `<strong>Tel / WhatsApp:</strong> ${escapeHTML(biz.phone)}` : ''}
+                  ${biz.phone && biz.email ? ' · ' : ''}
+                  ${biz.email ? `<strong>Email:</strong> ${escapeHTML(biz.email)}` : ''}
+                </p>
+                ${biz.social ? `<p><strong>Redes:</strong> ${escapeHTML(biz.social)}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="sm:text-right flex flex-col justify-between gap-2 shrink-0">
+              <div class="inline-flex sm:self-end items-center gap-2 px-3.5 py-2 rounded-lg border-2 bg-zinc-50" style="border-color:${sec}">
+                <span class="font-extrabold tracking-wide text-zinc-900">${escapeHTML(biz.docTitle || 'ORDEN')} N°</span>
+                <span class="font-mono text-base font-extrabold text-red-700">${escapeHTML(o.number)}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-left bg-zinc-50 border border-zinc-200 rounded-lg p-2.5">
+                <div>
+                  <span class="block text-xs text-zinc-500">Fecha Recibido</span>
+                  <strong class="font-mono text-zinc-900">${formatDateES(o.dateReceived)}</strong>
+                </div>
+                <div>
+                  <span class="block text-xs text-zinc-500">Fecha Entrega</span>
+                  <strong class="font-mono text-zinc-900">${formatDateES(o.dateDelivery)}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 bg-zinc-50 border border-zinc-200 rounded-lg p-3.5">
+            <p><span class="text-zinc-500 font-medium">Cliente:</span> <strong class="text-zinc-900">${escapeHTML(o.client?.name || '—')}</strong></p>
+            <p><span class="text-zinc-500 font-medium">CC / NIT:</span> <strong class="text-zinc-900 font-mono">${escapeHTML(o.client?.doc || '—')}</strong></p>
+            <p><span class="text-zinc-500 font-medium">Celular:</span> <strong class="text-zinc-900 font-mono">${escapeHTML(o.client?.phone || '—')}</strong></p>
+            <p><span class="text-zinc-500 font-medium">E-Mail:</span> <strong class="text-zinc-900">${escapeHTML(o.client?.email || '—')}</strong></p>
+            <p><span class="text-zinc-500 font-medium">Dirección:</span> <strong class="text-zinc-900">${escapeHTML(o.client?.address || '—')}</strong></p>
+            <p><span class="text-zinc-500 font-medium">Asesor:</span> <strong class="text-zinc-900">${escapeHTML(o.seller || '—')}</strong></p>
+          </div>
+
+          <div class="overflow-x-auto border border-zinc-300 rounded-lg">
+            <table class="w-full border-collapse text-xs">
+              <thead>
+                <tr style="background:${sec};color:${secFg}">
+                  <th class="py-2 px-2 text-center w-12">CANT.</th>
+                  <th class="py-2 px-3 text-left">REFERENCIA / DETALLE</th>
+                  ${useDims ? `
+                    <th class="py-2 px-1.5 text-center w-12">X ${escapeHTML(unit)}</th>
+                    <th class="py-2 px-1.5 text-center w-12">Y ${escapeHTML(unit)}</th>
+                    <th class="py-2 px-1.5 text-center w-12">Z ${escapeHTML(unit)}</th>
+                  ` : ''}
+                  <th class="py-2 px-2.5 text-right w-28">V. Unitario</th>
+                  <th class="py-2 px-2.5 text-right w-28">V. Total</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHTML}</tbody>
+            </table>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+            <div class="sm:col-span-7 space-y-2.5">
+              <div class="p-3 rounded-lg bg-zinc-50 border border-zinc-200 space-y-1">
+                <p><strong>Categoría:</strong> ${escapeHTML(o.category)} · <strong>${escapeHTML(biz.spec1Label || 'Detalle')}:</strong> ${escapeHTML(o.spec1 || '—')}</p>
+                <p><strong>${escapeHTML(biz.spec2Label || 'Entrega')}:</strong> ${escapeHTML(o.spec2 || '—')} · <strong>Estado:</strong> ${escapeHTML(o.stage)}</p>
+              </div>
+              <div class="p-3 rounded-lg border border-zinc-200 min-h-[70px]">
+                <p class="font-bold text-zinc-700 mb-1">Observaciones:</p>
+                <p class="text-zinc-700 whitespace-pre-line">${escapeHTML(o.notes || 'Sin observaciones adicionales.')}</p>
+              </div>
+            </div>
+
+            <div class="sm:col-span-5 space-y-2">
+              <div class="flex items-center justify-between px-3.5 py-2 rounded-lg border border-zinc-300 bg-zinc-50">
+                <span class="font-bold text-zinc-700">ABONO</span>
+                <span class="font-mono text-sm font-bold text-emerald-700">${formatMoney(paid)}</span>
+              </div>
+              <div class="flex items-center justify-between px-3.5 py-2 rounded-lg border border-zinc-300 bg-zinc-50">
+                <span class="font-bold text-zinc-700">SALDO</span>
+                <span class="font-mono text-sm font-bold ${bal > 0 ? 'text-amber-700' : 'text-emerald-700'}">${formatMoney(bal)}</span>
+              </div>
+              <div class="flex items-center justify-between px-3.5 py-2.5 rounded-lg" style="background:${sec};color:${secFg}">
+                <span class="font-extrabold tracking-wide">TOTAL</span>
+                <span class="font-mono text-base font-extrabold" style="color:${getAccentOnBg(main, sec)}">${formatMoney(total)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-zinc-200 space-y-2.5">
+            ${footerCats.length ? `
+              <div class="flex flex-wrap justify-center gap-1.5">
+                ${footerCats.map(cat => {
+                  const active = o.category === cat;
+                  return `<span class="px-2.5 py-1 rounded-md border text-xs font-semibold" style="${active ? `border-color:${sec};background:${hexWithAlpha(main, 0.25)};color:#18181b` : 'border-color:#e4e4e7;color:#71717a'}">${escapeHTML(cat)}</span>`;
+                }).join('')}
+              </div>
+            ` : ''}
+            ${biz.legalNote ? `<p class="text-xs text-zinc-500 text-center">${escapeHTML(biz.legalNote)}</p>` : ''}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('modal-receipt').classList.remove('hidden');
+    }
+
+    function copyWhatsAppMessage() {
+      const biz = getBiz();
+      const o = biz.orders.find(x => x.id === activeReceiptOrderId);
+      if (!o) return;
+      const total = getOrderTotal(o);
+      const paid = getOrderPaid(o);
+      const bal = getOrderBalance(o);
+      const useDims = biz.useDimensions !== false;
+      const unit = biz.dimUnit || 'cm';
+
+      const itemsLines = (o.items || []).map(it => {
+        const dims = useDims ? [it.x, it.y, it.z].filter(v => v !== '' && Number(v) > 0).join('x') : '';
+        return `• ${it.qty}x ${it.ref}${dims ? ` (${dims} ${unit})` : ''} — ${formatMoney(it.qty * it.unitPrice)}`;
+      }).join('\n');
+
+      const msg = [
+        `*${biz.name}*${biz.subtitle ? ` (${biz.subtitle})` : ''}`,
+        `📋 *${biz.docTitle || 'ORDEN'} N° ${o.number}*`,
+        `👤 Cliente: ${o.client?.name}`,
+        ``,
+        `*Detalle del pedido:*`,
+        itemsLines,
+        ``,
+        o.spec1 ? `✨ ${biz.spec1Label}: ${o.spec1}` : '',
+        o.spec2 ? `📦 ${biz.spec2Label}: ${o.spec2}` : '',
+        `📅 Fecha recibido: ${formatDateES(o.dateReceived)}`,
+        `🚀 Fecha estimada entrega: *${formatDateES(o.dateDelivery)}*`,
+        ``,
+        `💰 *Total:* ${formatMoney(total)}`,
+        `✅ *Abono realizado:* ${formatMoney(paid)}`,
+        `⏳ *Saldo pendiente:* ${formatMoney(bal)}`,
+        o.notes ? `\n📝 Obs: ${o.notes}` : '',
+        ``,
+        [biz.address ? `📍 ${biz.address}` : '', biz.phone ? `Tel: ${biz.phone}` : ''].filter(Boolean).join(' | ')
+      ].filter(Boolean).join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).then(() => showToast('Resumen copiado — listo para pegar en WhatsApp')).catch(() => fallbackCopy(msg));
+      } else {
+        fallbackCopy(msg);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Resumen copiado — listo para pegar en WhatsApp');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // =========================================================================
+    // CANVAS RECIBO (CON LOGO SUBIDO + COLORES DEL LOCAL) -> PDF / PNG / HTML
+    // =========================================================================
+    function sanitizeFilename(str) {
+      return String(str || 'cliente')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 32) || 'cliente';
+    }
+
+    function loadImageAsync(src) {
+      return new Promise(resolve => {
+        if (!src) { resolve(null); return; }
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const paragraphs = String(text || '').split('\n');
+      const lines = [];
+      paragraphs.forEach(p => {
+        const words = p.split(/\s+/).filter(Boolean);
+        if (!words.length) { lines.push(''); return; }
+        let line = words[0];
+        for (let i = 1; i < words.length; i++) {
+          const test = line + ' ' + words[i];
+          if (ctx.measureText(test).width <= maxWidth) line = test;
+          else { lines.push(line); line = words[i]; }
+        }
+        lines.push(line);
+      });
+      return lines.length ? lines : [''];
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r, fill, stroke, lineWidth = 1) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+    }
+
+    async function renderReceiptToCanvas(o) {
+      const biz = getBiz();
+      const main = biz.colors?.main || '#c8d400';
+      const sec = biz.colors?.sec || '#18181b';
+      const secFg = getContrastColor(sec);
+      const useDims = biz.useDimensions !== false;
+      const unit = biz.dimUnit || 'cm';
+      const logoImg = await loadImageAsync(biz.logoDataUrl);
+
+      const W = 1200;
+      const M = 56;
+      const CW = W - M * 2;
+      const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+      const MONO = 'Consolas, "Courier New", monospace';
+
+      const refColWidth = useDims ? 448 : 670;
+      const measureCanvas = document.createElement('canvas');
+      const mctx = measureCanvas.getContext('2d');
+
+      mctx.font = `500 20px ${SANS}`;
+      const preparedItems = (o.items || []).map(it => {
+        const refLines = wrapCanvasLines(mctx, it.ref || '—', refColWidth - 32);
+        const rowH = Math.max(48, refLines.length * 26 + 20);
+        return { ...it, refLines, rowH };
+      });
+      const tableBodyH = preparedItems.reduce((s, r) => s + r.rowH, 0);
+
+      mctx.font = `400 19px ${SANS}`;
+      const notesLines = wrapCanvasLines(mctx, o.notes || 'Sin observaciones adicionales.', 570);
+      const notesBoxH = Math.max(105, notesLines.length * 26 + 52);
+
+      const H = Math.max(1080, 524 + tableBodyH + Math.max(notesBoxH + 88, 210) + 150);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // Fondo blanco y franja superior de marca
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = main;
+      ctx.fillRect(0, 0, W, 18);
+
+      // Encabezado comercial + Logo circular estilo perfil
+      let y = 52;
+      const logoSize = 84;
+      const logoCx = M + logoSize / 2;
+      const logoCy = y + logoSize / 2;
+      const logoR = logoSize / 2;
+      if (logoImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(logoCx, logoCy, logoR, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        const scale = Math.max(logoSize / logoImg.width, logoSize / logoImg.height);
+        const dw = logoImg.width * scale;
+        const dh = logoImg.height * scale;
+        ctx.drawImage(logoImg, logoCx - dw / 2, logoCy - dh / 2, dw, dh);
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(logoCx, logoCy, logoR, 0, Math.PI * 2);
+        ctx.strokeStyle = '#d4d4d8';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(logoCx, logoCy, logoR, 0, Math.PI * 2);
+        ctx.fillStyle = sec;
+        ctx.fill();
+        ctx.fillStyle = getAccentOnBg(main, sec);
+        ctx.font = `800 32px ${SANS}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(getInitials(biz.name), logoCx, logoCy + 1);
+      }
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#18181b';
+      ctx.font = `800 34px ${SANS}`;
+      ctx.fillText(String(biz.name || 'Mi Taller').slice(0, 28), M + 98, y + 36);
+
+      ctx.fillStyle = '#52525b';
+      ctx.font = `600 18px ${SANS}`;
+      ctx.fillText(String(biz.subtitle || '').slice(0, 52), M + 98, y + 64);
+
+      ctx.fillStyle = '#3f3f46';
+      ctx.font = `600 17px ${SANS}`;
+      ctx.fillText(biz.nit || '', M, y + 108);
+      ctx.font = `400 17px ${SANS}`;
+      ctx.fillText(biz.address ? `Dir: ${biz.address}` : '', M, y + 134);
+      const contactLine = [biz.phone ? `Tel: ${biz.phone}` : '', biz.email ? `Email: ${biz.email}` : ''].filter(Boolean).join('   ·   ');
+      ctx.fillText(contactLine, M, y + 158);
+      ctx.fillText(biz.social ? `Redes: ${biz.social}` : '', M, y + 182);
+
+      // Caja derecha: N° Documento + Fechas
+      const rightBoxW = 340;
+      const rightBoxX = W - M - rightBoxW;
+      drawRoundedRect(ctx, rightBoxX, y, rightBoxW, 64, 12, '#fafafa', sec, 2.5);
+      ctx.fillStyle = '#18181b';
+      ctx.font = `800 18px ${SANS}`;
+      ctx.fillText(`${biz.docTitle || 'ORDEN'} N°`, rightBoxX + 18, y + 40);
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = `800 28px ${MONO}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(String(o.number), rightBoxX + rightBoxW - 18, y + 41);
+
+      drawRoundedRect(ctx, rightBoxX, y + 78, rightBoxW, 86, 12, '#fafafa', '#d4d4d8', 1.5);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#71717a';
+      ctx.font = `500 15px ${SANS}`;
+      ctx.fillText('Fecha Recibido', rightBoxX + 18, y + 106);
+      ctx.fillText('Fecha Entrega', rightBoxX + 180, y + 106);
+      ctx.fillStyle = '#18181b';
+      ctx.font = `700 20px ${MONO}`;
+      ctx.fillText(formatDateES(o.dateReceived), rightBoxX + 18, y + 140);
+      ctx.fillText(formatDateES(o.dateDelivery), rightBoxX + 180, y + 140);
+
+      // Separador
+      y += 200;
+      ctx.strokeStyle = '#d4d4d8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(M, y);
+      ctx.lineTo(W - M, y);
+      ctx.stroke();
+
+      // Datos Cliente
+      y += 22;
+      drawRoundedRect(ctx, M, y, CW, 118, 12, '#fafafa', '#d4d4d8', 1.5);
+      const col2X = M + CW / 2 + 12;
+      const drawField = (fx, fy, label, val, mono = false) => {
+        ctx.fillStyle = '#71717a';
+        ctx.font = `600 17px ${SANS}`;
+        ctx.fillText(label, fx, fy);
+        const lw = ctx.measureText(label).width;
+        ctx.fillStyle = '#18181b';
+        ctx.font = `700 18px ${mono ? MONO : SANS}`;
+        ctx.fillText(String(val || '—').slice(0, 42), fx + lw + 8, fy);
+      };
+      drawField(M + 20, y + 34, 'Cliente:', o.client?.name);
+      drawField(col2X, y + 34, 'CC / NIT:', o.client?.doc, true);
+      drawField(M + 20, y + 68, 'Celular:', o.client?.phone, true);
+      drawField(col2X, y + 68, 'E-Mail:', o.client?.email);
+      drawField(M + 20, y + 100, 'Dirección:', o.client?.address);
+      drawField(col2X, y + 100, 'Asesor:', o.seller);
+
+      // Tabla de ítems
+      y += 142;
+      const cols = useDims
+        ? {
+            cant: { x: M, w: 72 },
+            ref: { x: M + 72, w: 448 },
+            dx: { x: M + 520, w: 74 },
+            dy: { x: M + 594, w: 74 },
+            dz: { x: M + 668, w: 74 },
+            unit: { x: M + 742, w: 173 },
+            tot: { x: M + 915, w: 173 }
+          }
+        : {
+            cant: { x: M, w: 72 },
+            ref: { x: M + 72, w: 670 },
+            unit: { x: M + 742, w: 173 },
+            tot: { x: M + 915, w: 173 }
+          };
+
+      drawRoundedRect(ctx, M, y, CW, 46, 8, sec, null);
+      ctx.fillStyle = secFg;
+      ctx.font = `700 16px ${SANS}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('CANT.', cols.cant.x + cols.cant.w / 2, y + 29);
+      ctx.textAlign = 'left';
+      ctx.fillText('REFERENCIA / DETALLE', cols.ref.x + 14, y + 29);
+      if (useDims) {
+        ctx.textAlign = 'center';
+        ctx.fillText(`X ${unit}`, cols.dx.x + cols.dx.w / 2, y + 29);
+        ctx.fillText(`Y ${unit}`, cols.dy.x + cols.dy.w / 2, y + 29);
+        ctx.fillText(`Z ${unit}`, cols.dz.x + cols.dz.w / 2, y + 29);
+      }
+      ctx.textAlign = 'right';
+      ctx.fillText('V. UNITARIO', cols.unit.x + cols.unit.w - 14, y + 29);
+      ctx.fillText('V. TOTAL', cols.tot.x + cols.tot.w - 14, y + 29);
+
+      y += 46;
+      preparedItems.forEach((it, idx) => {
+        ctx.fillStyle = idx % 2 === 1 ? hexWithAlpha(main, 0.12) : '#ffffff';
+        ctx.fillRect(M, y, CW, it.rowH);
+        ctx.strokeStyle = '#e4e4e7';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(M, y, CW, it.rowH);
+
+        const midY = y + it.rowH / 2 + 6;
+        ctx.fillStyle = '#18181b';
+        ctx.font = `700 19px ${MONO}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(String(it.qty), cols.cant.x + cols.cant.w / 2, midY);
+
+        ctx.font = `500 19px ${SANS}`;
+        ctx.textAlign = 'left';
+        it.refLines.forEach((line, li) => ctx.fillText(line, cols.ref.x + 14, y + 28 + li * 26));
+
+        if (useDims) {
+          ctx.font = `500 18px ${MONO}`;
+          ctx.textAlign = 'center';
+          ctx.fillText(it.x ? String(it.x) : '—', cols.dx.x + cols.dx.w / 2, midY);
+          ctx.fillText(it.y ? String(it.y) : '—', cols.dy.x + cols.dy.w / 2, midY);
+          ctx.fillText(it.z ? String(it.z) : '—', cols.dz.x + cols.dz.w / 2, midY);
+        }
+
+        ctx.font = `500 18px ${MONO}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(formatMoney(it.unitPrice), cols.unit.x + cols.unit.w - 14, midY);
+        ctx.font = `700 19px ${MONO}`;
+        ctx.fillText(formatMoney((Number(it.qty) || 0) * (Number(it.unitPrice) || 0)), cols.tot.x + cols.tot.w - 14, midY);
+
+        y += it.rowH;
+      });
+
+      // Sección inferior
+      y += 28;
+      const leftW = 630;
+      const rightW = CW - leftW - 28;
+      const rightX = M + leftW + 28;
+
+      drawRoundedRect(ctx, M, y, leftW, 74, 10, '#fafafa', '#d4d4d8', 1.5);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#18181b';
+      ctx.font = `600 17px ${SANS}`;
+      ctx.fillText(`Categoría: ${o.category || '—'}   ·   ${biz.spec1Label || 'Detalle'}: ${o.spec1 || '—'}`.slice(0, 62), M + 18, y + 30);
+      ctx.fillText(`${biz.spec2Label || 'Entrega'}: ${o.spec2 || '—'}   ·   Estado: ${o.stage || '—'}`.slice(0, 62), M + 18, y + 58);
+
+      drawRoundedRect(ctx, M, y + 88, leftW, notesBoxH, 10, '#ffffff', '#d4d4d8', 1.5);
+      ctx.fillStyle = '#3f3f46';
+      ctx.font = `700 17px ${SANS}`;
+      ctx.fillText('Observaciones:', M + 18, y + 116);
+      ctx.fillStyle = '#27272a';
+      ctx.font = `400 18px ${SANS}`;
+      notesLines.forEach((ln, li) => ctx.fillText(ln, M + 18, y + 144 + li * 26));
+
+      // Totales
+      const total = getOrderTotal(o);
+      const paid = getOrderPaid(o);
+      const bal = getOrderBalance(o);
+
+      drawRoundedRect(ctx, rightX, y, rightW, 56, 10, '#fafafa', '#d4d4d8', 1.5);
+      ctx.fillStyle = '#3f3f46';
+      ctx.font = `700 18px ${SANS}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('ABONO', rightX + 20, y + 35);
+      ctx.fillStyle = '#047857';
+      ctx.font = `800 22px ${MONO}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(formatMoney(paid), rightX + rightW - 20, y + 36);
+
+      drawRoundedRect(ctx, rightX, y + 68, rightW, 56, 10, '#fafafa', '#d4d4d8', 1.5);
+      ctx.fillStyle = '#3f3f46';
+      ctx.font = `700 18px ${SANS}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('SALDO', rightX + 20, y + 103);
+      ctx.fillStyle = bal > 0 ? '#b45309' : '#047857';
+      ctx.font = `800 22px ${MONO}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(formatMoney(bal), rightX + rightW - 20, y + 104);
+
+      drawRoundedRect(ctx, rightX, y + 136, rightW, 64, 10, sec, null);
+      ctx.fillStyle = secFg;
+      ctx.font = `800 20px ${SANS}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('TOTAL', rightX + 20, y + 175);
+      ctx.fillStyle = getAccentOnBg(main, sec);
+      ctx.font = `800 26px ${MONO}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(formatMoney(total), rightX + rightW - 20, y + 177);
+
+      // Pie con categorías del local y nota legal
+      const footerY = Math.max(y + 88 + notesBoxH, y + 210) + 34;
+      ctx.strokeStyle = '#e4e4e7';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(M, footerY);
+      ctx.lineTo(W - M, footerY);
+      ctx.stroke();
+
+      const cats = (biz.categories || []).slice(0, 5);
+      if (cats.length) {
+        const gap = 14;
+        const chipW = (CW - gap * (cats.length - 1)) / cats.length;
+        cats.forEach((cat, i) => {
+          const cx = M + i * (chipW + gap);
+          const active = o.category === cat;
+          drawRoundedRect(ctx, cx, footerY + 20, chipW, 42, 8, active ? hexWithAlpha(main, 0.28) : '#ffffff', active ? sec : '#d4d4d8', active ? 2 : 1);
+          ctx.fillStyle = active ? '#18181b' : '#71717a';
+          ctx.font = `${active ? 700 : 600} 15px ${SANS}`;
+          ctx.textAlign = 'center';
+          ctx.fillText(String(cat).slice(0, 20), cx + chipW / 2, footerY + 46);
+        });
+      }
+
+      ctx.fillStyle = '#71717a';
+      ctx.font = `400 15px ${SANS}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(biz.legalNote || '', W / 2, footerY + 94);
+
+      return canvas;
+    }
+
+    function buildPDFFromCanvas(canvas) {
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+      const binStr = atob(dataUrl.split(',')[1]);
+      const jpegBytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) jpegBytes[i] = binStr.charCodeAt(i);
+
+      const pageW = 612, pageH = 792, margin = 24;
+      let drawW = pageW - margin * 2;
+      let drawH = drawW * (canvas.height / canvas.width);
+      if (drawH > pageH - margin * 2) {
+        drawH = pageH - margin * 2;
+        drawW = drawH * (canvas.width / canvas.height);
+      }
+      const imgX = ((pageW - drawW) / 2).toFixed(2);
+      const imgY = (pageH - margin - drawH).toFixed(2);
+      const contentStr = `q\n${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${imgX} ${imgY} cm\n/Im0 Do\nQ\n`;
+
+      const enc = new TextEncoder();
+      const chunks = [];
+      let byteOffset = 0;
+      const pushStr = s => { const b = enc.encode(s); chunks.push(b); byteOffset += b.length; };
+      const pushBytes = b => { chunks.push(b); byteOffset += b.length; };
+
+      pushStr('%PDF-1.4\n');
+      pushBytes(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+      const offsets = [0];
+
+      offsets.push(byteOffset); pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+      offsets.push(byteOffset); pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+      offsets.push(byteOffset); pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+      offsets.push(byteOffset); pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+      pushBytes(jpegBytes); pushStr('\nendstream\nendobj\n');
+      offsets.push(byteOffset);
+      const contentBytes = enc.encode(contentStr);
+      pushStr(`5 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+      pushBytes(contentBytes); pushStr('endstream\nendobj\n');
+
+      const xrefStart = byteOffset;
+      pushStr('xref\n0 6\n0000000000 65535 f \n');
+      for (let i = 1; i <= 5; i++) pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+      pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`);
+
+      return new Blob(chunks, { type: 'application/pdf' });
+    }
+
+    async function downloadReceiptPDF() {
+      const biz = getBiz();
+      const o = biz.orders.find(x => x.id === activeReceiptOrderId);
+      if (!o) return;
+      const canvas = await renderReceiptToCanvas(o);
+      const fname = `Recibo-${sanitizeFilename(biz.name)}-${o.number}-${sanitizeFilename(o.client?.name)}.pdf`;
+      triggerDownload(buildPDFFromCanvas(canvas), fname);
+      showToast(`PDF descargado: ${fname}`);
+    }
+
+    async function downloadReceiptPNG() {
+      const biz = getBiz();
+      const o = biz.orders.find(x => x.id === activeReceiptOrderId);
+      if (!o) return;
+      const canvas = await renderReceiptToCanvas(o);
+      const fname = `Recibo-${sanitizeFilename(biz.name)}-${o.number}-${sanitizeFilename(o.client?.name)}.png`;
+      if (canvas.toBlob) {
+        canvas.toBlob(blob => {
+          triggerDownload(blob, fname);
+          showToast(`Imagen PNG descargada: ${fname}`);
+        }, 'image/png');
+      } else {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = fname;
+        a.click();
+        showToast(`Imagen PNG descargada: ${fname}`);
+      }
+    }
+
+    async function downloadPrintableHTML() {
+      const biz = getBiz();
+      const o = biz.orders.find(x => x.id === activeReceiptOrderId);
+      if (!o) return;
+      const canvas = await renderReceiptToCanvas(o);
+      const imgData = canvas.toDataURL('image/png');
+      const main = biz.colors?.main || '#c8d400';
+      const sec = biz.colors?.sec || '#18181b';
+      const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Recibo #${escapeHTML(o.number)} — ${escapeHTML(biz.name)}</title>
+  <style>
+    body { margin: 0; padding: 20px; background: #f4f4f5; font-family: system-ui, sans-serif; text-align: center; }
+    .bar { margin-bottom: 16px; }
+    button { background: ${sec}; color: ${main}; border: none; padding: 10px 22px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; }
+    img { max-width: 820px; width: 100%; height: auto; box-shadow: 0 8px 30px rgba(0,0,0,0.12); background: #fff; }
+    @media print { body { background: #fff; padding: 0; } .bar { display: none; } img { max-width: 100%; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="bar"><button onclick="window.print()">Imprimir / Guardar como PDF</button></div>
+  <img src="${imgData}" alt="Recibo ${escapeHTML(o.number)}" />
+</body>
+</html>`;
+      const fname = `Imprimir-${sanitizeFilename(biz.name)}-${o.number}.html`;
+      triggerDownload(new Blob([html], { type: 'text/html;charset=utf-8' }), fname);
+      showToast('Archivo imprimible descargado — ábrelo en tu navegador');
+    }
+
+    // =========================================================================
+    // RESPALDO E IMPORTACIÓN
+    // =========================================================================
+    function exportDataJSON() {
+      const data = { exportedAt: new Date().toISOString(), version: 2, appState };
+      triggerDownload(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `tallerpro-respaldo-${todayISO(0)}.json`);
+      showToast('Respaldo completo descargado (.json)');
+    }
+
+    function exportOrdersCSV() {
+      const biz = getBiz();
+      const headers = ['Numero', 'Recibido', 'Entrega', 'Etapa', 'Cliente', 'Telefono', 'CC_NIT', 'Categoria', 'Detalle', 'Medidas', 'Total', 'Abonado', 'Saldo'];
+      const rows = (biz.orders || []).map(o => {
+        const ref = (o.items || []).map(i => `${i.qty}x ${i.ref}`).join(' | ');
+        const dims = biz.useDimensions ? (o.items || []).map(i => `${i.x || ''}x${i.y || ''}x${i.z || ''}`).join(' | ') : '';
+        return [
+          o.number, o.dateReceived, o.dateDelivery, o.stage,
+          o.client?.name, o.client?.phone, o.client?.doc, o.category,
+          ref, dims, getOrderTotal(o), getOrderPaid(o), getOrderBalance(o)
+        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `pedidos-${sanitizeFilename(biz.name)}-${todayISO(0)}.csv`);
+      showToast('Pedidos exportados a Excel (.csv)');
+    }
+
+    function importDataJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.appState && Array.isArray(parsed.appState.businesses)) {
+            appState = parsed.appState;
+          } else if (Array.isArray(parsed.orders)) {
+            // Compatibilidad con respaldos v1
+            const biz = createDefaultAcrilicosBusiness(parsed.settings, parsed.orders);
+            appState = { activeBusinessId: biz.id, businesses: [biz] };
+          } else {
+            throw new Error('Formato inválido');
+          }
+          persistState();
+          renderHeader();
+          switchTab('pedidos');
+          showToast(`Respaldo restaurado (${appState.businesses.length} local/es)`);
+        } catch (err) {
+          alert('Archivo de respaldo no válido.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // TEMA CLARO / OSCURO (STANDALONE WEB)
+    // =========================================================================
+    function applySavedTheme() {
+      const saved = loadStorage('tallerpro_theme_v1', 'dark');
+      const isLight = saved === 'light';
+      document.documentElement.classList.toggle('light', isLight);
+      const sun = document.getElementById('theme-icon-sun');
+      const moon = document.getElementById('theme-icon-moon');
+      if (sun && moon) {
+        sun.classList.toggle('hidden', isLight);
+        moon.classList.toggle('hidden', !isLight);
+      }
+    }
+
+    function toggleTheme() {
+      const isNowLight = !document.documentElement.classList.contains('light');
+      document.documentElement.classList.toggle('light', isNowLight);
+      saveStorage('tallerpro_theme_v1', isNowLight ? 'light' : 'dark');
+      applySavedTheme();
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    applySavedTheme();
+    renderHeader();
+    switchTab('pedidos');
+  </script>
+</body>
+</html>
