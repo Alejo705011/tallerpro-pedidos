@@ -107,9 +107,177 @@
     .receipt-paper .receipt-soft-row:nth-child(even) {
       background: #f8fafc;
     }
+
+    /* ===================================================== */
+    /* PANTALLA LOGIN / REGISTRO — GLASSMORPHISM OSCURO      */
+    /* ===================================================== */
+    .auth-backdrop {
+      background: #070b12;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      overflow-y: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+    .auth-backdrop.hidden { display: none; }
+    .auth-orb {
+      position: fixed;
+      border-radius: 9999px;
+      pointer-events: none;
+      filter: blur(72px);
+      opacity: 0.72;
+    }
+    .auth-orb-1 {
+      width: 420px; height: 420px;
+      top: -90px; right: -80px;
+      background: radial-gradient(circle, #4b749a 0%, rgba(34, 58, 82, 0.25) 55%, transparent 75%);
+    }
+    .auth-orb-2 {
+      width: 380px; height: 380px;
+      bottom: -90px; left: -90px;
+      background: radial-gradient(circle, #3d6285 0%, rgba(23, 40, 59, 0.25) 55%, transparent 75%);
+    }
+    .auth-orb-3 {
+      width: 280px; height: 280px;
+      top: 42%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(96, 138, 178, 0.32) 0%, transparent 72%);
+    }
+    .auth-glass-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 388px;
+      border-radius: 26px;
+      padding: 34px 26px 28px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(148, 180, 212, 0.06) 46%, rgba(12, 18, 28, 0.56) 100%);
+      backdrop-filter: blur(26px) saturate(135%);
+      -webkit-backdrop-filter: blur(26px) saturate(135%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+    }
+    .auth-glass-input {
+      width: 100%;
+      background: rgba(12, 19, 30, 0.44);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      color: #f8fafc;
+      font-size: 13px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    .auth-glass-input::placeholder { color: rgba(203, 213, 225, 0.62); }
+    .auth-glass-input:focus {
+      outline: none;
+      border-color: rgba(148, 197, 255, 0.6);
+      background: rgba(12, 19, 30, 0.62);
+      box-shadow: 0 0 0 3px rgba(79, 115, 150, 0.28);
+    }
+    .auth-glass-select option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    @keyframes authSpin {
+      to { transform: rotate(360deg); }
+    }
+    .auth-spin-active {
+      animation: authSpin 0.8s linear infinite;
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <!-- Pantalla de carga inicial (solo breve mientras verifica sesión en Cloudflare) -->
+  <div id="auth-boot-screen" class="hidden auth-backdrop">
+    <div class="auth-orb auth-orb-1"></div>
+    <div class="auth-orb auth-orb-2"></div>
+    <div class="relative z-10 flex flex-col items-center gap-3 text-slate-300">
+      <img src="/favicon.webp" alt="Taller-Pro" class="w-16 h-16 object-contain" style="mix-blend-mode:lighten;" />
+      <p class="text-xs tracking-widest uppercase font-semibold text-slate-300/80">Conectando con Taller-Pro...</p>
+    </div>
+  </div>
+
+  <!-- Pantalla de Login / Registro Abierto (Glassmorphism Oscuro) -->
+  <section id="auth-screen" class="hidden auth-backdrop" aria-label="Acceso a Taller-Pro">
+    <div class="auth-orb auth-orb-1"></div>
+    <div class="auth-orb auth-orb-2"></div>
+    <div class="auth-orb auth-orb-3"></div>
+
+    <div class="auth-glass-card space-y-5">
+      <div class="flex flex-col items-center text-center">
+        <img src="/favicon.webp" alt="Logo Taller-Pro" class="w-24 h-24 object-contain mb-2 select-none" style="mix-blend-mode:lighten;" />
+        <h1 class="text-2xl font-extrabold tracking-wide leading-none">
+          <span class="text-white">TALLER-</span><span style="color:#52779b;">PRO</span>
+        </h1>
+        <p id="auth-subtitle" class="text-xs tracking-[0.18em] uppercase text-slate-300/75 font-medium mt-1.5">
+          GESTIÓN DE PEDIDOS
+        </p>
+      </div>
+
+      <div id="auth-error-box" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-medium bg-red-500/15 border border-red-400/35 text-red-200 text-center"></div>
+
+      <form id="auth-form" onsubmit="submitAuthForm(event)" class="space-y-3.5">
+        <!-- Campos adicionales solo en modo Registro -->
+        <div id="auth-register-fields" class="hidden space-y-3">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-300/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <input id="auth-workshop" type="text" placeholder="Nombre de tu taller o negocio" class="auth-glass-input pl-10 pr-3.5 py-3" />
+          </div>
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-300/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            <select id="auth-rubro" class="auth-glass-input auth-glass-select pl-10 pr-3.5 py-3 cursor-pointer">
+              <option value="avisos">Rubro: Avisos Publicitarios / Acrílicos 3D</option>
+              <option value="estampados">Rubro: Estampados / Sublimación / Bordados</option>
+              <option value="carpinteria">Rubro: Carpintería / Muebles a Medida</option>
+              <option value="pasteleria">Rubro: Repostería / Pastelería Personalizada</option>
+              <option value="imprenta">Rubro: Imprenta / Litografía / Papelería</option>
+              <option value="general">Rubro: Taller / Negocio Personalizado General</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-300/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
+          <input id="auth-email" type="email" required autocomplete="email" placeholder="Correo electrónico" class="auth-glass-input pl-10 pr-3.5 py-3" />
+        </div>
+
+        <div class="space-y-2">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-300/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="Contraseña" class="auth-glass-input pl-10 pr-10 py-3" />
+            <button type="button" onclick="toggleAuthPassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-300/75 hover:text-white transition cursor-pointer p-1" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña">
+              <svg id="auth-eye-off" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              <svg id="auth-eye-on" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="toggleAuthPassword()" class="inline-flex items-center gap-1.5 text-xs text-slate-300/80 hover:text-white transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span id="auth-show-pwd-text">Mostrar contraseña</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="auth-submit-btn" type="submit" class="w-full py-3 px-4 rounded-xl bg-white text-zinc-900 font-bold text-sm shadow-lg hover:bg-slate-100 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-70">
+          <svg id="auth-btn-ring" class="w-4 h-4 text-[#4b749a]" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.6"></circle>
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"></path>
+          </svg>
+          <span id="auth-submit-label">Iniciar Sesión</span>
+        </button>
+      </form>
+
+      <div class="pt-1 text-center text-xs text-slate-300/80">
+        <span id="auth-switch-prompt">¿No tienes cuenta?</span>
+        <button type="button" id="auth-switch-btn" onclick="toggleAuthMode()" class="ml-1 font-bold text-white hover:underline cursor-pointer">
+          Crear cuenta
+        </button>
+      </div>
+    </div>
+  </section>
+
   <div id="app-shell" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
 
     <!-- Top Header con selector multi-local, logo y colores del negocio -->
@@ -161,6 +329,11 @@
           <button id="theme-toggle-btn" onclick="toggleTheme()" class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Cambiar modo oscuro / claro" aria-label="Cambiar tema">
             <svg id="theme-icon-sun" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
             <svg id="theme-icon-moon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+
+          <button id="auth-logout-btn" type="button" onclick="logoutCloudUser()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--error)] border border-[var(--border)] transition cursor-pointer" title="Cerrar sesión">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span class="hidden sm:inline">Salir</span>
           </button>
         </div>
       </div>
@@ -1047,22 +1220,6 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODAL: PIN DE ACCESO AL TALLER (CLOUDFLARE TALLER_PIN)    -->
-  <!-- ========================================================= -->
-  <div id="modal-cloud-pin" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-xs p-5 space-y-4 shadow-2xl">
-      <div class="space-y-1 text-center">
-        <h3 class="text-sm font-bold">Acceso al Taller (Cloudflare D1)</h3>
-        <p id="cloud-pin-msg" class="text-xs text-[var(--muted-foreground)]">Ingresa el PIN configurado en <code>TALLER_PIN</code> para cargar y guardar tus datos.</p>
-      </div>
-      <form onsubmit="submitCloudPin(event)" class="space-y-3">
-        <input id="cloud-pin-input" type="password" required autocomplete="current-password" placeholder="PIN / Clave del taller" class="brand-ring w-full px-3.5 py-2.5 text-center text-sm font-mono tracking-widest rounded-xl bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
-        <button type="submit" class="brand-btn w-full py-2.5 rounded-full text-xs font-bold cursor-pointer">Ingresar</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
   <!-- MODAL: CONFIRMACIÓN INTEGRADO (SIN WINDOW.CONFIRM)        -->
   <!-- ========================================================= -->
   <div id="modal-confirm" onclick="if(event.target===this) closeModal('modal-confirm')" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3">
@@ -1568,12 +1725,51 @@
     }
 
     // =========================================================================
-    // CAPA DE DATOS DESACOPLADA (LOCALSTORAGE + CLOUDFLARE PAGES FUNCTIONS + D1)
+    // CAPA DE DATOS Y AUTENTICACIÓN MULTI-USUARIO (CLOUDFLARE PAGES + D1)
     // =========================================================================
+    let currentAuthMode = 'login'; // 'login' | 'register'
+    let pendingNewUserSetup = null;
+
+    function createFreshBusinessForUser(user, workshopName = '', rubroKey = 'general') {
+      const tpl = RUBRO_TEMPLATES[rubroKey] || RUBRO_TEMPLATES.general;
+      const now = new Date().toISOString();
+      return {
+        id: 'biz-' + (user?.id || ('local-' + Date.now())),
+        name: (workshopName || user?.name || 'Mi Taller').trim(),
+        subtitle: tpl.subtitle,
+        nit: '',
+        address: '',
+        email: user?.email || '',
+        phone: '',
+        social: '',
+        docTitle: 'ORDEN DE PEDIDO',
+        legalNote: DEFAULT_LEGAL_NOTE,
+        _docTitleSynced: true,
+        _legalNoteSynced: true,
+        nextNumber: 1,
+        nextQuoteNumber: 1,
+        currencySymbol: '$',
+        currencyLocale: 'es-CO',
+        logoDataUrl: '',
+        colors: { main: tpl.main, sec: tpl.sec },
+        useDimensions: tpl.useDimensions,
+        dimUnit: tpl.dimUnit,
+        categories: [...tpl.categories],
+        spec1Label: tpl.spec1Label,
+        spec1Options: [...tpl.spec1Options],
+        spec2Label: tpl.spec2Label,
+        spec2Options: [...tpl.spec2Options],
+        orders: [],
+        quotes: [],
+        updatedAt: now
+      };
+    }
+
     const DataStore = {
       mode: 'local', // 'local' | 'cloudflare'
+      user: null,
+      authPath: '/api/auth',
       apiPath: '/api/workspace',
-      pinKey: 'tallerpro_cloud_pin_v1',
       _syncTimer: null,
       _lastCloudError: '',
 
@@ -1581,22 +1777,12 @@
         return new Date().toISOString();
       },
 
-      getPin() {
-        try { return sessionStorage.getItem(this.pinKey) || ''; } catch (e) { return ''; }
-      },
-
-      setPin(pin) {
-        try {
-          if (pin) sessionStorage.setItem(this.pinKey, pin);
-          else sessionStorage.removeItem(this.pinKey);
-        } catch (e) {}
+      getCacheKey() {
+        return this.user?.id ? `tallerpro_ws_${this.user.id}` : STORAGE_KEY_V2;
       },
 
       getHeaders() {
-        const h = { 'Content-Type': 'application/json' };
-        const pin = this.getPin();
-        if (pin) h['X-Taller-Pin'] = pin;
-        return h;
+        return { 'Content-Type': 'application/json' };
       },
 
       setCloudBadge(state, label) {
@@ -1615,6 +1801,14 @@
         };
         el.className = 'inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-medium transition cursor-pointer ' + (styles[state] || styles.syncing);
         el.textContent = label;
+      },
+
+      updateLogoutButton() {
+        const btn = document.getElementById('auth-logout-btn');
+        if (!btn) return;
+        const show = this.mode === 'cloudflare' && !!this.user;
+        btn.classList.toggle('hidden', !show);
+        if (show) btn.title = `Cerrar sesión (${this.user.email})`;
       },
 
       ensureTimestamps(biz) {
@@ -1648,11 +1842,13 @@
           const res = await fetch(this.apiPath, {
             method: 'POST',
             headers: this.getHeaders(),
+            credentials: 'same-origin',
             body: JSON.stringify(payload)
           });
           if (res.status === 401) {
-            this.setCloudBadge('warn', '🔒 PIN requerido');
-            openCloudPinModal('Tu sesión requiere el PIN del taller para guardar en Cloudflare D1.');
+            this.user = null;
+            this.updateLogoutButton();
+            showAuthScreen('login', 'Tu sesión venció. Inicia sesión nuevamente.');
             return false;
           }
           const data = await res.json().catch(() => ({}));
@@ -1680,67 +1876,134 @@
         }, 420);
       },
 
-      async initCloud(showFeedback = false) {
-        if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+      async loadCloudWorkspace(showFeedback = false) {
         try {
-          const res = await fetch(this.apiPath, { method: 'GET', headers: this.getHeaders() });
-          const contentType = res.headers.get('content-type') || '';
-          if (!contentType.includes('application/json')) return; // GitHub Pages / estático sin Functions
+          const res = await fetch(this.apiPath, { method: 'GET', credentials: 'same-origin' });
+          if (res.status === 401) {
+            this.user = null;
+            this.updateLogoutButton();
+            showAuthScreen('login');
+            return false;
+          }
           const data = await res.json().catch(() => null);
-          if (!data || data.cloud !== 'cloudflare-d1') return;
-
-          if (res.status === 401 && data.authRequired) {
-            this.mode = 'cloudflare';
-            this.setCloudBadge('warn', '🔒 PIN requerido');
-            openCloudPinModal(this.getPin() ? 'PIN incorrecto. Intenta nuevamente.' : 'Ingresa el PIN del taller para acceder a tus datos en Cloudflare D1.');
-            return;
-          }
-
-          if (!res.ok) {
-            this._lastCloudError = data.error || 'Error conectando a D1';
-            this.setCloudBadge('warn', '⚠ Falta binding DB');
+          if (!res.ok || !data?.ok) {
+            this._lastCloudError = data?.error || 'Error cargando datos en D1';
+            this.setCloudBadge('error', '⚠ Error D1');
             if (showFeedback) showToast(this._lastCloudError);
-            return;
+            return false;
           }
-
-          closeModal('modal-cloud-pin');
-          this.mode = 'cloudflare';
 
           if (data.empty) {
-            // Primera vez con D1 vacío: subir datos iniciales/locales automáticamente
-            const ok = await this.postCloud({ action: 'sync_all', appState });
-            if (ok && showFeedback) showToast('Datos iniciales sincronizados con Cloudflare D1');
+            const setup = pendingNewUserSetup || { workshopName: this.user?.name || 'Mi Taller', rubro: 'general' };
+            pendingNewUserSetup = null;
+            const freshBiz = createFreshBusinessForUser(this.user, setup.workshopName, setup.rubro);
+            appState = { activeBusinessId: freshBiz.id, businesses: [freshBiz] };
+            saveStorage(this.getCacheKey(), appState);
+            await this.postCloud({ action: 'sync_all', appState });
           } else if (data.appState && Array.isArray(data.appState.businesses) && data.appState.businesses.length) {
+            pendingNewUserSetup = null;
             appState = data.appState;
             this.ensureTimestampsAll();
-            saveStorage(STORAGE_KEY_V2, appState);
-            renderHeader();
-            if (currentTab === 'pedidos') renderOrders();
-            if (currentTab === 'cotizaciones') renderQuotes();
-            if (currentTab === 'logistica') renderLogistics();
-            if (currentTab === 'clientes') renderClients();
-            if (currentTab === 'ajustes') populateSettingsForm();
-            this.setCloudBadge('ok', '☁ D1 sincronizado');
-            if (showFeedback) showToast('Datos actualizados desde Cloudflare D1');
+            saveStorage(this.getCacheKey(), appState);
           }
+
+          hideAuthScreensAndShowApp();
+          this.updateLogoutButton();
+          renderHeader();
+          updatePrivacyButtonUI();
+          switchTab(currentTab || 'pedidos', true);
+          this.setCloudBadge('ok', '☁ D1 sincronizado');
+          if (showFeedback) showToast('Datos sincronizados con Cloudflare D1');
+          return true;
+        } catch (err) {
+          this._lastCloudError = String(err?.message || err);
+          this.setCloudBadge('warn', '⚠ Sin conexión');
+          return false;
+        }
+      },
+
+      async initCloud() {
+        const bootEl = document.getElementById('auth-boot-screen');
+        const shellEl = document.getElementById('app-shell');
+
+        if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+          bootEl?.classList.add('hidden');
+          shellEl?.classList.remove('hidden');
+          renderHeader();
+          updatePrivacyButtonUI();
+          switchTab('pedidos', true);
+          return;
+        }
+
+        bootEl?.classList.remove('hidden');
+        shellEl?.classList.add('hidden');
+
+        try {
+          const res = await fetch(this.authPath, { method: 'GET', credentials: 'same-origin' });
+          const contentType = res.headers.get('content-type') || '';
+          if (!contentType.includes('application/json')) {
+            // Entorno estático (ej. GitHub Pages sin Cloudflare Functions) -> modo local
+            bootEl?.classList.add('hidden');
+            shellEl?.classList.remove('hidden');
+            renderHeader();
+            updatePrivacyButtonUI();
+            switchTab('pedidos', true);
+            return;
+          }
+          const data = await res.json().catch(() => null);
+          if (!data || data.cloud !== 'cloudflare-d1') {
+            bootEl?.classList.add('hidden');
+            shellEl?.classList.remove('hidden');
+            renderHeader();
+            updatePrivacyButtonUI();
+            switchTab('pedidos', true);
+            return;
+          }
+
+          this.mode = 'cloudflare';
+          if (!res.ok) {
+            bootEl?.classList.add('hidden');
+            shellEl?.classList.remove('hidden');
+            this._lastCloudError = data.error || 'Error conectando a D1';
+            this.setCloudBadge('warn', '⚠ Falta binding DB');
+            renderHeader();
+            updatePrivacyButtonUI();
+            switchTab('pedidos', true);
+            return;
+          }
+
+          if (!data.authenticated || !data.user) {
+            this.user = null;
+            this.updateLogoutButton();
+            showAuthScreen('login');
+            return;
+          }
+
+          this.user = data.user;
+          await this.loadCloudWorkspace(false);
         } catch (_) {
-          // Modo local / offline silencioso
+          // Fallback local si no hay red
+          bootEl?.classList.add('hidden');
+          shellEl?.classList.remove('hidden');
+          renderHeader();
+          updatePrivacyButtonUI();
+          switchTab('pedidos', true);
         }
       },
 
       async manualSync() {
-        if (this._lastCloudError && this.mode !== 'cloudflare') {
-          showToast(this._lastCloudError);
+        if (this.mode !== 'cloudflare') {
+          if (this._lastCloudError) showToast(this._lastCloudError);
           return;
         }
         this.setCloudBadge('syncing', '☁ Sincronizando...');
-        await this.initCloud(true);
+        await this.loadCloudWorkspace(true);
       },
 
       saveWorkspace(syncCloud = true) {
         const biz = appState?.businesses?.find(x => x.id === appState.activeBusinessId);
         if (biz) biz.updatedAt = this.nowISO();
-        const ok = saveStorage(STORAGE_KEY_V2, appState);
+        const ok = saveStorage(this.getCacheKey(), appState);
         if (syncCloud && this.mode === 'cloudflare') this.scheduleFullCloudSync();
         return ok;
       },
@@ -1816,22 +2079,144 @@
       }
     };
 
-    function openCloudPinModal(msg = '') {
-      const m = document.getElementById('modal-cloud-pin');
-      const txt = document.getElementById('cloud-pin-msg');
-      const inp = document.getElementById('cloud-pin-input');
-      if (txt && msg) txt.textContent = msg;
-      if (inp) inp.value = '';
-      if (m) m.classList.remove('hidden');
-      setTimeout(() => inp?.focus(), 60);
+    function showAuthError(msg) {
+      const box = document.getElementById('auth-error-box');
+      if (!box) return;
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+      } else {
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
     }
 
-    async function submitCloudPin(e) {
+    function setAuthModeUI(mode) {
+      currentAuthMode = mode === 'register' ? 'register' : 'login';
+      const isReg = currentAuthMode === 'register';
+      document.getElementById('auth-register-fields')?.classList.toggle('hidden', !isReg);
+      const wsInput = document.getElementById('auth-workshop');
+      if (wsInput) wsInput.required = isReg;
+      const pwdInput = document.getElementById('auth-password');
+      if (pwdInput) pwdInput.autocomplete = isReg ? 'new-password' : 'current-password';
+      document.getElementById('auth-subtitle').textContent = isReg ? 'CREAR CUENTA DE TALLER' : 'GESTIÓN DE PEDIDOS';
+      document.getElementById('auth-submit-label').textContent = isReg ? 'Crear Cuenta' : 'Iniciar Sesión';
+      document.getElementById('auth-switch-prompt').textContent = isReg ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?';
+      document.getElementById('auth-switch-btn').textContent = isReg ? 'Iniciar sesión' : 'Crear cuenta';
+      showAuthError('');
+    }
+
+    function toggleAuthMode() {
+      setAuthModeUI(currentAuthMode === 'login' ? 'register' : 'login');
+    }
+
+    function toggleAuthPassword() {
+      const inp = document.getElementById('auth-password');
+      const eyeOff = document.getElementById('auth-eye-off');
+      const eyeOn = document.getElementById('auth-eye-on');
+      const lbl = document.getElementById('auth-show-pwd-text');
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      eyeOff?.classList.toggle('hidden', show);
+      eyeOn?.classList.toggle('hidden', !show);
+      if (lbl) lbl.textContent = show ? 'Ocultar contraseña' : 'Mostrar contraseña';
+    }
+
+    function setAuthLoading(loading) {
+      const btn = document.getElementById('auth-submit-btn');
+      const ring = document.getElementById('auth-btn-ring');
+      const lbl = document.getElementById('auth-submit-label');
+      if (btn) btn.disabled = loading;
+      if (ring) ring.classList.toggle('auth-spin-active', loading);
+      if (lbl) {
+        if (loading) lbl.textContent = currentAuthMode === 'register' ? 'Creando cuenta...' : 'Ingresando...';
+        else lbl.textContent = currentAuthMode === 'register' ? 'Crear Cuenta' : 'Iniciar Sesión';
+      }
+    }
+
+    function showAuthScreen(mode = 'login', errorMsg = '') {
+      document.getElementById('auth-boot-screen')?.classList.add('hidden');
+      document.getElementById('app-shell')?.classList.add('hidden');
+      document.getElementById('auth-screen')?.classList.remove('hidden');
+      setAuthModeUI(mode);
+      if (errorMsg) showAuthError(errorMsg);
+      setTimeout(() => document.getElementById(mode === 'register' ? 'auth-workshop' : 'auth-email')?.focus(), 60);
+    }
+
+    function hideAuthScreensAndShowApp() {
+      document.getElementById('auth-boot-screen')?.classList.add('hidden');
+      document.getElementById('auth-screen')?.classList.add('hidden');
+      document.getElementById('app-shell')?.classList.remove('hidden');
+    }
+
+    async function submitAuthForm(e) {
       e.preventDefault();
-      const pin = (document.getElementById('cloud-pin-input')?.value || '').trim();
-      if (!pin) return;
-      DataStore.setPin(pin);
-      await DataStore.initCloud(true);
+      showAuthError('');
+      const email = (document.getElementById('auth-email')?.value || '').trim().toLowerCase();
+      const password = document.getElementById('auth-password')?.value || '';
+      const workshopName = (document.getElementById('auth-workshop')?.value || '').trim();
+      const rubro = document.getElementById('auth-rubro')?.value || 'general';
+
+      setAuthLoading(true);
+      try {
+        const payload = currentAuthMode === 'register'
+          ? { action: 'register', email, password, workshopName, name: workshopName }
+          : { action: 'login', email, password };
+
+        const res = await fetch(DataStore.authPath, {
+          method: 'POST',
+          headers: DataStore.getHeaders(),
+          credentials: 'same-origin',
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          showAuthError(data.error || 'No se pudo completar la solicitud.');
+          setAuthLoading(false);
+          return;
+        }
+
+        DataStore.mode = 'cloudflare';
+        DataStore.user = data.user;
+        if (currentAuthMode === 'register' && !data.claimedExisting) {
+          pendingNewUserSetup = { workshopName, rubro };
+        }
+        document.getElementById('auth-password').value = '';
+        await DataStore.loadCloudWorkspace(false);
+        setAuthLoading(false);
+        showToast(
+          currentAuthMode === 'register'
+            ? (data.claimedExisting ? `¡Bienvenido! Tus datos previos fueron vinculados a ${data.user.email}` : `¡Cuenta creada! Bienvenido a ${workshopName || 'Taller-Pro'}`)
+            : `Sesión iniciada (${data.user.email})`
+        );
+      } catch (err) {
+        showAuthError('Error de conexión. Verifica tu internet e intenta nuevamente.');
+        setAuthLoading(false);
+      }
+    }
+
+    function logoutCloudUser() {
+      openConfirmModal(
+        'Cerrar sesión',
+        `¿Seguro que deseas salir de tu cuenta (${DataStore.user?.email || ''})?`,
+        async () => {
+          try {
+            await fetch(DataStore.authPath, {
+              method: 'POST',
+              headers: DataStore.getHeaders(),
+              credentials: 'same-origin',
+              body: JSON.stringify({ action: 'logout' })
+            });
+          } catch (_) {}
+          DataStore.user = null;
+          DataStore.updateLogoutButton();
+          formDirty = false;
+          showAuthScreen('login');
+        },
+        'Cerrar sesión',
+        'error'
+      );
     }
 
     function persistState() {
@@ -2392,7 +2777,7 @@
       const copy = JSON.parse(JSON.stringify(orig));
       const sim = simulateNextDelivery(copy.workDays || 1.5, biz);
       const now = DataStore.nowISO();
-      copy.id = 'ord-' + Date.now();
+      copy.id = 'ord-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
       copy.number = nextNum;
       copy.dateReceived = todayISO(0);
       copy.dateDelivery = sim.deliveryISO || todayISO(4);
@@ -2790,7 +3175,7 @@
         }));
 
         const payload = {
-          id: editId || ('ord-' + Date.now()),
+          id: editId || ('ord-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
           number: num,
           dateReceived,
           dateDelivery,
@@ -5586,7 +5971,7 @@
       if (!q) return;
       const nextNum = Math.max(Number(biz.nextQuoteNumber) || 1, quotes.reduce((m, x) => Math.max(m, Number(x.number) || 0), 0) + 1);
       const copy = JSON.parse(JSON.stringify(q));
-      copy.id = 'cot-' + Date.now();
+      copy.id = 'cot-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
       copy.number = nextNum;
       copy.status = 'Borrador';
       copy.dateIssued = todayISO(0);
@@ -5753,7 +6138,7 @@
         }));
 
         const payload = {
-          id: editId || ('cot-' + Date.now()),
+          id: editId || ('cot-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
           number: num,
           dateIssued,
           validUntil,
@@ -6574,10 +6959,7 @@
     // =========================================================================
     applySavedTheme();
     if (DataStore.ensureTimestampsAll()) DataStore.saveWorkspace(false);
-    renderHeader();
-    updatePrivacyButtonUI();
-    switchTab('pedidos');
-    DataStore.initCloud(false);
+    DataStore.initCloud();
   </script>
 </body>
 </html>
