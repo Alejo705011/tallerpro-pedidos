@@ -127,24 +127,24 @@
       position: fixed;
       border-radius: 9999px;
       pointer-events: none;
-      filter: blur(72px);
-      opacity: 0.72;
+      filter: blur(68px);
+      opacity: 0.92;
     }
     .auth-orb-1 {
-      width: 420px; height: 420px;
-      top: -90px; right: -80px;
-      background: radial-gradient(circle, #4b749a 0%, rgba(34, 58, 82, 0.25) 55%, transparent 75%);
+      width: 460px; height: 460px;
+      top: -80px; right: -60px;
+      background: radial-gradient(circle, rgba(105, 148, 186, 0.72) 0%, rgba(44, 74, 102, 0.34) 52%, transparent 76%);
     }
     .auth-orb-2 {
-      width: 380px; height: 380px;
-      bottom: -90px; left: -90px;
-      background: radial-gradient(circle, #3d6285 0%, rgba(23, 40, 59, 0.25) 55%, transparent 75%);
+      width: 440px; height: 440px;
+      bottom: -90px; left: -70px;
+      background: radial-gradient(circle, rgba(92, 134, 172, 0.68) 0%, rgba(33, 57, 82, 0.3) 54%, transparent 76%);
     }
     .auth-orb-3 {
-      width: 280px; height: 280px;
-      top: 42%; left: 50%;
+      width: 340px; height: 340px;
+      top: 38%; left: 52%;
       transform: translate(-50%, -50%);
-      background: radial-gradient(circle, rgba(96, 138, 178, 0.32) 0%, transparent 72%);
+      background: radial-gradient(circle, rgba(124, 166, 204, 0.36) 0%, transparent 72%);
     }
     .auth-glass-card {
       position: relative;
@@ -153,11 +153,11 @@
       max-width: 388px;
       border-radius: 26px;
       padding: 34px 26px 28px;
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(148, 180, 212, 0.06) 46%, rgba(12, 18, 28, 0.56) 100%);
-      backdrop-filter: blur(26px) saturate(135%);
-      -webkit-backdrop-filter: blur(26px) saturate(135%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(148, 184, 218, 0.08) 46%, rgba(10, 16, 26, 0.58) 100%);
+      backdrop-filter: blur(28px) saturate(145%);
+      -webkit-backdrop-filter: blur(28px) saturate(145%);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.28);
       color: #f8fafc;
     }
     .auth-glass-input {
@@ -194,8 +194,8 @@
     <div class="auth-orb auth-orb-1"></div>
     <div class="auth-orb auth-orb-2"></div>
     <div class="relative z-10 flex flex-col items-center gap-3 text-slate-300">
-      <img src="/favicon.webp" alt="Taller-Pro" class="w-16 h-16 object-contain" style="mix-blend-mode:lighten;" />
-      <p class="text-xs tracking-widest uppercase font-semibold text-slate-300/80">Conectando con Taller-Pro...</p>
+      <img src="/logo-tallerpro.png" alt="Taller-Pro" class="w-40 h-auto object-contain drop-shadow-lg" />
+      <p class="text-xs tracking-widest uppercase font-semibold text-slate-300/80">Conectando...</p>
     </div>
   </div>
 
@@ -207,12 +207,9 @@
 
     <div class="auth-glass-card space-y-5">
       <div class="flex flex-col items-center text-center">
-        <img src="/favicon.webp" alt="Logo Taller-Pro" class="w-24 h-24 object-contain mb-2 select-none" style="mix-blend-mode:lighten;" />
-        <h1 class="text-2xl font-extrabold tracking-wide leading-none">
-          <span class="text-white">TALLER-</span><span style="color:#52779b;">PRO</span>
-        </h1>
-        <p id="auth-subtitle" class="text-xs tracking-[0.18em] uppercase text-slate-300/75 font-medium mt-1.5">
-          GESTIÓN DE PEDIDOS
+        <img src="/logo-tallerpro.png" alt="Taller-Pro — Gestión de Pedidos" class="w-56 sm:w-60 h-auto object-contain select-none drop-shadow-[0_6px_18px_rgba(0,0,0,0.35)]" />
+        <p id="auth-subtitle" class="hidden text-xs tracking-[0.16em] uppercase text-slate-200/85 font-semibold mt-3 px-3 py-1 rounded-full bg-white/10 border border-white/15">
+          CREAR CUENTA DE TALLER
         </p>
       </div>
 
@@ -2099,7 +2096,8 @@
       if (wsInput) wsInput.required = isReg;
       const pwdInput = document.getElementById('auth-password');
       if (pwdInput) pwdInput.autocomplete = isReg ? 'new-password' : 'current-password';
-      document.getElementById('auth-subtitle').textContent = isReg ? 'CREAR CUENTA DE TALLER' : 'GESTIÓN DE PEDIDOS';
+      const subEl = document.getElementById('auth-subtitle');
+      if (subEl) subEl.classList.toggle('hidden', !isReg);
       document.getElementById('auth-submit-label').textContent = isReg ? 'Crear Cuenta' : 'Iniciar Sesión';
       document.getElementById('auth-switch-prompt').textContent = isReg ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?';
       document.getElementById('auth-switch-btn').textContent = isReg ? 'Iniciar sesión' : 'Crear cuenta';
