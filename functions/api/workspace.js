@@ -1,61 +1,19 @@
 // Cloudflare Pages Function: /api/workspace
-// Requiere binding D1 con nombre de variable: DB
-// Variable de entorno opcional (recomendada): TALLER_PIN
+// Aislado estrictamente por usuario autenticado (cookie HttpOnly tallerpro_session)
 
-function jsonResponse(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store'
-    }
-  });
-}
-
-function checkAuth(request, env) {
-  const requiredPin = String(env.TALLER_PIN || '').trim();
-  if (!requiredPin) return { ok: true, authRequired: false };
-  const sentPin = String(request.headers.get('X-Taller-Pin') || '').trim();
-  return { ok: sentPin === requiredPin, authRequired: true };
-}
-
-async function ensureSchema(db) {
-  await db.batch([
-    db.prepare(`CREATE TABLE IF NOT EXISTS workspaces (
-      id TEXT PRIMARY KEY,
-      active INTEGER NOT NULL DEFAULT 0,
-      data_json TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS orders (
-      id TEXT PRIMARY KEY,
-      business_id TEXT NOT NULL,
-      number INTEGER NOT NULL,
-      stage TEXT NOT NULL DEFAULT 'Recibido',
-      date_delivery TEXT DEFAULT '',
-      data_json TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )`),
-    db.prepare(`CREATE INDEX IF NOT EXISTS idx_orders_business ON orders (business_id, number DESC)`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS quotes (
-      id TEXT PRIMARY KEY,
-      business_id TEXT NOT NULL,
-      number INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'Enviada',
-      data_json TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )`),
-    db.prepare(`CREATE INDEX IF NOT EXISTS idx_quotes_business ON quotes (business_id, number DESC)`)
-  ]);
-}
+import { jsonResponse, ensureAuthAndAppSchema, getSessionUser } from './_auth.js';
 
 function stripBizCollections(biz) {
   const copy = { ...biz };
   delete copy.orders;
   delete copy.quotes;
   return copy;
+}
+
+async function userOwnsBusiness(db, userId, businessId) {
+  const row = await db.prepare('SELECT id FROM workspaces WHERE id = ? AND user_id = ? LIMIT 1')
+    .bind(businessId, userId).first();
+  return !!row;
 }
 
 export async function onRequestGet(context) {
@@ -68,24 +26,38 @@ export async function onRequestGet(context) {
     }, 500);
   }
 
-  const auth = checkAuth(request, env);
-  if (!auth.ok) {
-    return jsonResponse({ ok: false, cloud: 'cloudflare-d1', authRequired: true, error: 'PIN requerido o incorrecto' }, 401);
-  }
-
   try {
-    await ensureSchema(env.DB);
+    await ensureAuthAndAppSchema(env.DB);
+    const user = await getSessionUser(request, env.DB);
+    if (!user) {
+      return jsonResponse({ ok: false, cloud: 'cloudflare-d1', authRequired: true, error: 'Inicia sesión para continuar.' }, 401);
+    }
 
-    const [wsRes, ordRes, qRes] = await env.DB.batch([
-      env.DB.prepare('SELECT id, active, data_json, updated_at FROM workspaces ORDER BY rowid ASC'),
-      env.DB.prepare('SELECT id, business_id, data_json FROM orders ORDER BY number DESC'),
-      env.DB.prepare('SELECT id, business_id, data_json FROM quotes ORDER BY number DESC')
-    ]);
+    const wsRes = await env.DB.prepare(
+      'SELECT id, active, data_json, updated_at FROM workspaces WHERE user_id = ? ORDER BY rowid ASC'
+    ).bind(user.id).all();
 
     const wsRows = wsRes.results || [];
     if (!wsRows.length) {
-      return jsonResponse({ ok: true, cloud: 'cloudflare-d1', authRequired: auth.authRequired, empty: true });
+      return jsonResponse({ ok: true, cloud: 'cloudflare-d1', empty: true, user });
     }
+
+    const [ordRes, qRes] = await env.DB.batch([
+      env.DB.prepare(
+        `SELECT o.id, o.business_id, o.data_json
+         FROM orders o
+         INNER JOIN workspaces w ON w.id = o.business_id
+         WHERE w.user_id = ?
+         ORDER BY o.number DESC`
+      ).bind(user.id),
+      env.DB.prepare(
+        `SELECT q.id, q.business_id, q.data_json
+         FROM quotes q
+         INNER JOIN workspaces w ON w.id = q.business_id
+         WHERE w.user_id = ?
+         ORDER BY q.number DESC`
+      ).bind(user.id)
+    ]);
 
     const ordersByBiz = {};
     for (const r of (ordRes.results || [])) {
@@ -115,8 +87,8 @@ export async function onRequestGet(context) {
     return jsonResponse({
       ok: true,
       cloud: 'cloudflare-d1',
-      authRequired: auth.authRequired,
       empty: false,
+      user,
       appState: { activeBusinessId, businesses }
     });
   } catch (err) {
@@ -130,18 +102,21 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'Binding D1 "DB" no configurado' }, 500);
   }
 
-  const auth = checkAuth(request, env);
-  if (!auth.ok) {
-    return jsonResponse({ ok: false, cloud: 'cloudflare-d1', authRequired: true, error: 'PIN requerido o incorrecto' }, 401);
-  }
-
   try {
-    await ensureSchema(env.DB);
-    const body = await request.json();
+    await ensureAuthAndAppSchema(env.DB);
+    const user = await getSessionUser(request, env.DB);
+    if (!user) {
+      return jsonResponse({ ok: false, cloud: 'cloudflare-d1', authRequired: true, error: 'Sesión expirada. Inicia sesión nuevamente.' }, 401);
+    }
+
+    const body = await request.json().catch(() => ({}));
     const action = body?.action || 'sync_all';
     const now = new Date().toISOString();
 
     if (action === 'save_order' && body.businessId && body.order?.id) {
+      const owns = await userOwnsBusiness(env.DB, user.id, body.businessId);
+      if (!owns) return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'Sin permiso sobre este taller.' }, 403);
+
       const o = body.order;
       const stmts = [
         env.DB.prepare(
@@ -158,16 +133,11 @@ export async function onRequestPost(context) {
           String(o.updatedAt || now)
         )
       ];
-      if (body.businessMeta?.id) {
+      if (body.businessMeta?.id === body.businessId) {
         stmts.push(
           env.DB.prepare(
-            `INSERT OR REPLACE INTO workspaces (id, active, data_json, updated_at) VALUES (?, ?, ?, ?)`
-          ).bind(
-            body.businessMeta.id,
-            1,
-            JSON.stringify(stripBizCollections(body.businessMeta)),
-            now
-          )
+            `UPDATE workspaces SET data_json = ?, updated_at = ? WHERE id = ? AND user_id = ?`
+          ).bind(JSON.stringify(stripBizCollections(body.businessMeta)), now, body.businessId, user.id)
         );
       }
       if (body.updatedQuote?.id) {
@@ -192,11 +162,16 @@ export async function onRequestPost(context) {
     }
 
     if (action === 'delete_order' && body.orderId) {
-      await env.DB.prepare('DELETE FROM orders WHERE id = ?').bind(body.orderId).run();
+      await env.DB.prepare(
+        `DELETE FROM orders WHERE id = ? AND business_id IN (SELECT id FROM workspaces WHERE user_id = ?)`
+      ).bind(body.orderId, user.id).run();
       return jsonResponse({ ok: true, cloud: 'cloudflare-d1', action, savedAt: now });
     }
 
     if (action === 'save_quote' && body.businessId && body.quote?.id) {
+      const owns = await userOwnsBusiness(env.DB, user.id, body.businessId);
+      if (!owns) return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'Sin permiso sobre este taller.' }, 403);
+
       const q = body.quote;
       const stmts = [
         env.DB.prepare(
@@ -212,16 +187,11 @@ export async function onRequestPost(context) {
           String(q.updatedAt || now)
         )
       ];
-      if (body.businessMeta?.id) {
+      if (body.businessMeta?.id === body.businessId) {
         stmts.push(
           env.DB.prepare(
-            `INSERT OR REPLACE INTO workspaces (id, active, data_json, updated_at) VALUES (?, ?, ?, ?)`
-          ).bind(
-            body.businessMeta.id,
-            1,
-            JSON.stringify(stripBizCollections(body.businessMeta)),
-            now
-          )
+            `UPDATE workspaces SET data_json = ?, updated_at = ? WHERE id = ? AND user_id = ?`
+          ).bind(JSON.stringify(stripBizCollections(body.businessMeta)), now, body.businessId, user.id)
         );
       }
       await env.DB.batch(stmts);
@@ -229,25 +199,35 @@ export async function onRequestPost(context) {
     }
 
     if (action === 'delete_quote' && body.quoteId) {
-      await env.DB.prepare('DELETE FROM quotes WHERE id = ?').bind(body.quoteId).run();
+      await env.DB.prepare(
+        `DELETE FROM quotes WHERE id = ? AND business_id IN (SELECT id FROM workspaces WHERE user_id = ?)`
+      ).bind(body.quoteId, user.id).run();
       return jsonResponse({ ok: true, cloud: 'cloudflare-d1', action, savedAt: now });
     }
 
     if (action === 'sync_all' && body.appState && Array.isArray(body.appState.businesses)) {
       const state = body.appState;
       const stmts = [
-        env.DB.prepare('DELETE FROM workspaces'),
-        env.DB.prepare('DELETE FROM orders'),
-        env.DB.prepare('DELETE FROM quotes')
+        env.DB.prepare(`DELETE FROM orders WHERE business_id IN (SELECT id FROM workspaces WHERE user_id = ?)`).bind(user.id),
+        env.DB.prepare(`DELETE FROM quotes WHERE business_id IN (SELECT id FROM workspaces WHERE user_id = ?)`).bind(user.id),
+        env.DB.prepare(`DELETE FROM workspaces WHERE user_id = ?`).bind(user.id)
       ];
 
       for (const b of state.businesses) {
         const isActive = b.id === state.activeBusinessId ? 1 : 0;
+        // Evitar colisiones de ID con otros usuarios si alguien importa un respaldo con ID genérico
+        const otherOwner = await env.DB.prepare('SELECT user_id FROM workspaces WHERE id = ? LIMIT 1').bind(b.id).first();
+        const safeBizId = (otherOwner && otherOwner.user_id && otherOwner.user_id !== user.id)
+          ? `${b.id}-${user.id.slice(-6)}`
+          : b.id;
+
+        const cleanBiz = stripBizCollections({ ...b, id: safeBizId });
         stmts.push(
           env.DB.prepare(
-            `INSERT OR REPLACE INTO workspaces (id, active, data_json, updated_at) VALUES (?, ?, ?, ?)`
-          ).bind(b.id, isActive, JSON.stringify(stripBizCollections(b)), String(b.updatedAt || now))
+            `INSERT OR REPLACE INTO workspaces (id, user_id, active, data_json, updated_at) VALUES (?, ?, ?, ?, ?)`
+          ).bind(safeBizId, user.id, isActive, JSON.stringify(cleanBiz), String(b.updatedAt || now))
         );
+
         for (const o of (b.orders || [])) {
           stmts.push(
             env.DB.prepare(
@@ -255,7 +235,7 @@ export async function onRequestPost(context) {
                VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
             ).bind(
               o.id,
-              b.id,
+              safeBizId,
               Number(o.number) || 0,
               String(o.stage || 'Recibido'),
               String(o.dateDelivery || ''),
@@ -265,6 +245,7 @@ export async function onRequestPost(context) {
             )
           );
         }
+
         for (const q of (b.quotes || [])) {
           stmts.push(
             env.DB.prepare(
@@ -272,7 +253,7 @@ export async function onRequestPost(context) {
                VALUES (?, ?, ?, ?, ?, ?, ?)`
             ).bind(
               q.id,
-              b.id,
+              safeBizId,
               Number(q.number) || 0,
               String(q.status || 'Enviada'),
               JSON.stringify(q),
@@ -283,7 +264,6 @@ export async function onRequestPost(context) {
         }
       }
 
-      // Ejecutar en lotes de 40 sentencias para respetar límites de D1
       const CHUNK = 40;
       for (let i = 0; i < stmts.length; i += CHUNK) {
         await env.DB.batch(stmts.slice(i, i + CHUNK));
