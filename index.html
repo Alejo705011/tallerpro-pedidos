@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TallerPro — Gestión de Pedidos Personalizados</title>
+  <link id="app-favicon" rel="icon" type="image/webp" href="/favicon.webp" />
+  <link id="app-apple-icon" rel="apple-touch-icon" href="/favicon.webp" />
+  <meta id="app-theme-color" name="theme-color" content="#18181b" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -2007,6 +2010,15 @@
           .map(b => `<option value="${b.id}" ${b.id === biz.id ? 'selected' : ''}>${escapeHTML(b.name)}</option>`)
           .join('');
       }
+      updateAppFavicon(biz);
+    }
+
+    function updateAppFavicon(biz = getBiz()) {
+      const sec = isValidHex(biz.colors?.sec) ? biz.colors.sec : '#18181b';
+      const name = biz.name || 'TallerPro';
+      document.title = `${name} — Gestión de Pedidos`;
+      const themeMeta = document.getElementById('app-theme-color');
+      if (themeMeta) themeMeta.setAttribute('content', sec);
     }
 
     function switchBusiness(id) {
