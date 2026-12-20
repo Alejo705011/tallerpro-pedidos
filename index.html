@@ -112,7 +112,7 @@
     /* PANTALLA LOGIN / REGISTRO — GLASSMORPHISM OSCURO      */
     /* ===================================================== */
     .auth-backdrop {
-      background: #070b12;
+      background: radial-gradient(ellipse at 50% 45%, #0a1020 0%, #05070d 65%, #030408 100%);
       position: fixed;
       inset: 0;
       z-index: 60;
@@ -123,28 +123,13 @@
       padding: 20px 16px;
     }
     .auth-backdrop.hidden { display: none; }
-    .auth-orb {
+    #ghost-fibers-canvas {
       position: fixed;
-      border-radius: 9999px;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
-      filter: blur(68px);
-      opacity: 0.92;
-    }
-    .auth-orb-1 {
-      width: 460px; height: 460px;
-      top: -80px; right: -60px;
-      background: radial-gradient(circle, rgba(105, 148, 186, 0.72) 0%, rgba(44, 74, 102, 0.34) 52%, transparent 76%);
-    }
-    .auth-orb-2 {
-      width: 440px; height: 440px;
-      bottom: -90px; left: -70px;
-      background: radial-gradient(circle, rgba(92, 134, 172, 0.68) 0%, rgba(33, 57, 82, 0.3) 54%, transparent 76%);
-    }
-    .auth-orb-3 {
-      width: 340px; height: 340px;
-      top: 38%; left: 52%;
-      transform: translate(-50%, -50%);
-      background: radial-gradient(circle, rgba(124, 166, 204, 0.36) 0%, transparent 72%);
+      z-index: 1;
     }
     .auth-glass-card {
       position: relative;
@@ -153,11 +138,11 @@
       max-width: 388px;
       border-radius: 26px;
       padding: 34px 26px 28px;
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(148, 184, 218, 0.08) 46%, rgba(10, 16, 26, 0.58) 100%);
-      backdrop-filter: blur(28px) saturate(145%);
-      -webkit-backdrop-filter: blur(28px) saturate(145%);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.1) 0%, rgba(110, 152, 208, 0.07) 46%, rgba(8, 12, 22, 0.62) 100%);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.17);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.24);
       color: #f8fafc;
     }
     .auth-glass-input {
@@ -191,19 +176,15 @@
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
   <!-- Pantalla de carga inicial (solo breve mientras verifica sesión en Cloudflare) -->
   <div id="auth-boot-screen" class="hidden auth-backdrop">
-    <div class="auth-orb auth-orb-1"></div>
-    <div class="auth-orb auth-orb-2"></div>
     <div class="relative z-10 flex flex-col items-center gap-3 text-slate-300">
       <img src="/logo-tallerpro.png" alt="Taller-Pro" class="w-40 h-auto object-contain drop-shadow-lg" />
       <p class="text-xs tracking-widest uppercase font-semibold text-slate-300/80">Conectando...</p>
     </div>
   </div>
 
-  <!-- Pantalla de Login / Registro Abierto (Glassmorphism Oscuro) -->
+  <!-- Pantalla de Login / Registro Abierto (Glassmorphism Oscuro + Ghost Fibers) -->
   <section id="auth-screen" class="hidden auth-backdrop" aria-label="Acceso a Taller-Pro">
-    <div class="auth-orb auth-orb-1"></div>
-    <div class="auth-orb auth-orb-2"></div>
-    <div class="auth-orb auth-orb-3"></div>
+    <canvas id="ghost-fibers-canvas" aria-hidden="true"></canvas>
 
     <div class="auth-glass-card space-y-5">
       <div class="flex flex-col items-center text-center">
@@ -2139,14 +2120,231 @@
       document.getElementById('auth-screen')?.classList.remove('hidden');
       setAuthModeUI(mode);
       if (errorMsg) showAuthError(errorMsg);
+      GhostFibersBG.start();
       setTimeout(() => document.getElementById(mode === 'register' ? 'auth-workshop' : 'auth-email')?.focus(), 60);
     }
 
     function hideAuthScreensAndShowApp() {
+      GhostFibersBG.stop();
       document.getElementById('auth-boot-screen')?.classList.add('hidden');
       document.getElementById('auth-screen')?.classList.add('hidden');
       document.getElementById('app-shell')?.classList.remove('hidden');
     }
+
+    // =========================================================================
+    // FONDO INTERACTIVO "GHOST FIBERS" (CINTAS DE FIBRAS LUMINOSAS CON DOF 3D)
+    // =========================================================================
+    const GhostFibersBG = (() => {
+      let rafId = null;
+      let canvas = null;
+      let ctx = null;
+      let W = 0, H = 0, DPR = 1;
+      let time = 0;
+      let lastTs = 0;
+      let targetMX = 0, targetMY = 0;
+      let mx = 0, my = 0;
+      let pointerActive = false;
+      let listenersBound = false;
+      let sprites = null;
+
+      function makeGlowSprite(r, g, b, innerR = 0.08, midStop = 0.35) {
+        const s = 48;
+        const c = document.createElement('canvas');
+        c.width = s; c.height = s;
+        const gctx = c.getContext('2d');
+        const grad = gctx.createRadialGradient(s / 2, s / 2, s * innerR, s / 2, s / 2, s / 2);
+        grad.addColorStop(0, `rgba(${r},${g},${b},1)`);
+        grad.addColorStop(midStop, `rgba(${r},${g},${b},0.42)`);
+        grad.addColorStop(0.72, `rgba(${r},${g},${b},0.09)`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        gctx.fillStyle = grad;
+        gctx.fillRect(0, 0, s, s);
+        return c;
+      }
+
+      function ensureSprites() {
+        if (sprites) return sprites;
+        sprites = {
+          crispCyan: makeGlowSprite(168, 222, 255, 0.05, 0.28),
+          crispBlue: makeGlowSprite(108, 168, 255, 0.06, 0.32),
+          softIndigo: makeGlowSprite(74, 114, 224, 0.02, 0.45),
+          deepViolet: makeGlowSprite(62, 84, 194, 0.02, 0.5)
+        };
+        return sprites;
+      }
+
+      // 5 cintas etéreas en distintas profundidades y ángulos (estilo Ghost Fibers)
+      const RIBBONS = [
+        { yBase: -0.27, slope: -0.36, ampY: 0.14, freqU: 2.2, twistFreq: 3.1, width: 0.25, zBase: -0.16, speed: 0.26, strands: 13, steps: 88, spriteNear: 'crispBlue', spriteFar: 'softIndigo', stroke: '92,148,255', phase: 0.4 },
+        { yBase: 0.07, slope: -0.28, ampY: 0.17, freqU: 2.0, twistFreq: 2.8, width: 0.35, zBase: 0.02, speed: 0.22, strands: 16, steps: 102, spriteNear: 'crispCyan', spriteFar: 'crispBlue', stroke: '84,152,248', phase: 2.1 },
+        { yBase: 0.22, slope: -0.18, ampY: 0.15, freqU: 2.5, twistFreq: 3.4, width: 0.27, zBase: 0.15, speed: 0.19, strands: 13, steps: 86, spriteNear: 'crispBlue', spriteFar: 'deepViolet', stroke: '68,112,226', phase: 4.3 },
+        { yBase: -0.05, slope: -0.42, ampY: 0.21, freqU: 1.7, twistFreq: 2.1, width: 0.38, zBase: 0.40, speed: 0.14, strands: 10, steps: 68, spriteNear: 'softIndigo', spriteFar: 'deepViolet', stroke: '58,88,196', phase: 1.3 },
+        { yBase: 0.35, slope: -0.24, ampY: 0.12, freqU: 2.9, twistFreq: 3.9, width: 0.19, zBase: -0.24, speed: 0.30, strands: 9, steps: 78, spriteNear: 'crispCyan', spriteFar: 'softIndigo', stroke: '112,178,255', phase: 5.2 }
+      ];
+
+      function resize() {
+        if (!canvas) return;
+        DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+      }
+
+      function onPointerMove(e) {
+        const pt = e.touches ? e.touches[0] : e;
+        if (!pt || !W || !H) return;
+        targetMX = (pt.clientX / W - 0.5) * 2;
+        targetMY = (pt.clientY / H - 0.5) * 2;
+        pointerActive = true;
+      }
+
+      function onPointerLeave() {
+        pointerActive = false;
+      }
+
+      function drawFrame(dt) {
+        if (!ctx || !W || !H) return;
+        const sp = ensureSprites();
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        time += reduced ? 0.002 : dt;
+
+        const ease = Math.min(1, dt * 3.4);
+        const goalX = pointerActive ? targetMX : Math.sin(time * 0.22) * 0.22;
+        const goalY = pointerActive ? targetMY : Math.cos(time * 0.18) * 0.16;
+        mx += (goalX - mx) * ease;
+        my += (goalY - my) * ease;
+
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#04060c';
+        ctx.fillRect(0, 0, W, H);
+
+        // Resplandor ambiental profundo
+        const bgGrad = ctx.createRadialGradient(
+          W * (0.52 + mx * 0.08), H * (0.46 + my * 0.08), 20,
+          W * 0.5, H * 0.5, Math.max(W, H) * 0.72
+        );
+        bgGrad.addColorStop(0, 'rgba(26, 48, 92, 0.28)');
+        bgGrad.addColorStop(0.55, 'rgba(11, 19, 42, 0.14)');
+        bgGrad.addColorStop(1, 'rgba(4, 6, 12, 0)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.globalCompositeOperation = 'lighter';
+
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const scale = Math.min(W, H);
+        const spanX = W * 1.24;
+
+        for (let rIdx = 0; rIdx < RIBBONS.length; rIdx++) {
+          const r = RIBBONS[rIdx];
+          const t = time * r.speed + r.phase;
+          const imgNear = sp[r.spriteNear];
+          const imgFar = sp[r.spriteFar];
+
+          for (let s = 0; s < r.strands; s++) {
+            const v = (s / (r.strands - 1)) * 2 - 1;
+            const edgeFade = Math.pow(Math.max(0.06, 1 - Math.abs(v) * 0.86), 1.15);
+
+            ctx.beginPath();
+            let started = false;
+
+            for (let i = 0; i <= r.steps; i++) {
+              const u = i / r.steps;
+              const ux = u - 0.5;
+              const endFade = Math.sin(u * Math.PI);
+              if (endFade <= 0.02) continue;
+
+              const wave1 = Math.sin(u * Math.PI * r.freqU + t);
+              const wave2 = Math.cos(u * Math.PI * (r.freqU * 0.65) - t * 0.85 + rIdx);
+              const twist = u * Math.PI * r.twistFreq + t * 0.88 + Math.sin(u * 4.2 - t * 0.5) * 0.85;
+
+              const pxNorm = ux * 1.24;
+              const pyNorm = r.yBase + ux * r.slope + (wave1 * 0.65 + wave2 * 0.35) * r.ampY;
+              const distM = Math.hypot(pxNorm * 1.6 - mx, pyNorm * 1.6 - my);
+              const ripple = Math.exp(-distM * distM * 1.7) * 0.085;
+
+              const ribbonHalfW = r.width * (0.54 + 0.46 * Math.sin(u * Math.PI * 1.3 + t * 0.5));
+              const localY = Math.sin(twist) * v * ribbonHalfW;
+              const localZ = Math.cos(twist) * v * ribbonHalfW * 0.92;
+
+              const x3d = ux * spanX + mx * (30 - r.zBase * 58) + Math.cos(twist) * v * 18;
+              const y3d = (pyNorm + localY + ripple * Math.sin(t * 2 + u * 6)) * scale + my * (26 - r.zBase * 48);
+              const z3d = r.zBase + localZ + wave2 * 0.14;
+
+              const fov = 1.45 / (1.45 + z3d);
+              const sx = cx + x3d * fov;
+              const sy = cy + y3d * fov;
+
+              if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) {
+                started = false;
+                continue;
+              }
+
+              if (s % 2 === 0) {
+                if (!started) { ctx.moveTo(sx, sy); started = true; }
+                else ctx.lineTo(sx, sy);
+              }
+
+              const dof = Math.min(1, Math.abs(z3d) * 2.05);
+              const sparkle = 0.58 + 0.42 * Math.sin(i * 1.85 + s * 2.6 + t * 2.1);
+              const alpha = Math.min(1, endFade * edgeFade * sparkle * (dof > 0.4 ? 0.38 : 0.78));
+              const sz = (3.4 + dof * 14.5) * fov;
+
+              ctx.globalAlpha = alpha;
+              ctx.drawImage(dof > 0.36 ? imgFar : imgNear, sx - sz * 0.5, sy - sz * 0.5, sz, sz);
+            }
+
+            if (s % 2 === 0 && started) {
+              ctx.globalAlpha = 1;
+              ctx.strokeStyle = `rgba(${r.stroke},${(0.06 * edgeFade).toFixed(3)})`;
+              ctx.lineWidth = 0.85;
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function loop(ts) {
+        if (!rafId) return;
+        const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+        lastTs = ts;
+        drawFrame(dt);
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function start() {
+        canvas = document.getElementById('ghost-fibers-canvas');
+        if (!canvas) return;
+        ctx = canvas.getContext('2d', { alpha: false });
+        ensureSprites();
+        resize();
+        if (!listenersBound) {
+          window.addEventListener('resize', resize);
+          window.addEventListener('mousemove', onPointerMove, { passive: true });
+          window.addEventListener('touchmove', onPointerMove, { passive: true });
+          window.addEventListener('mouseleave', onPointerLeave);
+          listenersBound = true;
+        }
+        if (!rafId) {
+          lastTs = 0;
+          rafId = requestAnimationFrame(loop);
+        }
+      }
+
+      function stop() {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      return { start, stop };
+    })();
 
     async function submitAuthForm(e) {
       e.preventDefault();
