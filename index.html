@@ -6,6 +6,10 @@
   <title>TallerPro — Gestión de Pedidos Personalizados</title>
   <link id="app-favicon" rel="icon" type="image/webp" href="/favicon.webp" />
   <link id="app-apple-icon" rel="apple-touch-icon" href="/favicon.webp" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Taller-Pro" />
   <meta id="app-theme-color" name="theme-color" content="#18181b" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -1162,9 +1166,15 @@
 
       <!-- Respaldo y Exportación -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3.5">
-        <div class="pb-2 border-b border-[var(--card-border)]">
-          <h2 class="text-base font-bold">Respaldo y Exportación</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">Descarga un respaldo completo de tus datos o exporta tus pedidos a Excel en cualquier momento.</p>
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+          <div>
+            <h2 class="text-base font-bold">Respaldo y Exportación</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Descarga un respaldo completo de tus datos o exporta tus pedidos a Excel en cualquier momento.</p>
+          </div>
+          <button id="btn-install-pwa" type="button" onclick="promptInstallPWA()" class="hidden brand-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Instalar app en este equipo
+          </button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <button onclick="exportDataJSON()" class="py-2.5 px-4 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
@@ -1748,15 +1758,136 @@
       user: null,
       authPath: '/api/auth',
       apiPath: '/api/workspace',
+      lastUserKey: 'tallerpro_last_user_v1',
       _syncTimer: null,
+      _syncInFlight: false,
       _lastCloudError: '',
 
       nowISO() {
         return new Date().toISOString();
       },
 
-      getCacheKey() {
-        return this.user?.id ? `tallerpro_ws_${this.user.id}` : STORAGE_KEY_V2;
+      getCacheKey(userId = this.user?.id) {
+        return userId ? `tallerpro_ws_${userId}` : STORAGE_KEY_V2;
+      },
+
+      getPendingKey(userId = this.user?.id) {
+        return userId ? `tallerpro_pending_${userId}` : 'tallerpro_pending_local';
+      },
+
+      getLastSavedUser() {
+        const u = loadStorage(this.lastUserKey, null);
+        return (u && u.id && u.email) ? u : null;
+      },
+
+      setLastSavedUser(user) {
+        if (user && user.id) saveStorage(this.lastUserKey, { id: user.id, email: user.email, name: user.name });
+        else { try { localStorage.removeItem(this.lastUserKey); } catch (_) {} }
+      },
+
+      getPendingMeta(userId = this.user?.id) {
+        const meta = loadStorage(this.getPendingKey(userId), null);
+        if (!meta || typeof meta !== 'object') {
+          return { dirty: false, count: 0, deletedOrderIds: [], deletedQuoteIds: [] };
+        }
+        return {
+          dirty: !!meta.dirty,
+          count: Number(meta.count) || 0,
+          deletedOrderIds: Array.isArray(meta.deletedOrderIds) ? meta.deletedOrderIds : [],
+          deletedQuoteIds: Array.isArray(meta.deletedQuoteIds) ? meta.deletedQuoteIds : []
+        };
+      },
+
+      setPendingMeta(meta, userId = this.user?.id) {
+        saveStorage(this.getPendingKey(userId), meta);
+      },
+
+      clearPendingMeta(userId = this.user?.id) {
+        this.setPendingMeta({ dirty: false, count: 0, deletedOrderIds: [], deletedQuoteIds: [] }, userId);
+      },
+
+      markPendingChange(kind = 'update', deletedId = '') {
+        if (this.mode !== 'cloudflare' || !this.user?.id) return;
+        const meta = this.getPendingMeta();
+        meta.dirty = true;
+        meta.count = (meta.count || 0) + 1;
+        if (kind === 'delete_order' && deletedId && !meta.deletedOrderIds.includes(deletedId)) {
+          meta.deletedOrderIds.push(deletedId);
+        }
+        if (kind === 'delete_quote' && deletedId && !meta.deletedQuoteIds.includes(deletedId)) {
+          meta.deletedQuoteIds.push(deletedId);
+        }
+        this.setPendingMeta(meta);
+        this.refreshOfflineBadge();
+      },
+
+      refreshOfflineBadge() {
+        if (this.mode !== 'cloudflare') return;
+        const meta = this.getPendingMeta();
+        if (!navigator.onLine) {
+          this.setCloudBadge('warn', meta.dirty ? `⚡ Offline · ${meta.count} pend.` : '⚡ Modo offline');
+        } else if (meta.dirty) {
+          this.setCloudBadge('warn', `☁ ${meta.count} cambio(s) pend.`);
+        } else {
+          this.setCloudBadge('ok', '☁ D1 sincronizado');
+        }
+      },
+
+      mergeCollectionByTimestamp(localList = [], cloudList = [], deletedIds = []) {
+        const delSet = new Set(deletedIds || []);
+        const map = new Map();
+        (cloudList || []).forEach(item => {
+          if (item?.id && !delSet.has(item.id)) map.set(item.id, item);
+        });
+        (localList || []).forEach(item => {
+          if (!item?.id || delSet.has(item.id)) return;
+          const prev = map.get(item.id);
+          if (!prev) {
+            map.set(item.id, item);
+          } else {
+            const locTs = String(item.updatedAt || item.createdAt || '');
+            const cldTs = String(prev.updatedAt || prev.createdAt || '');
+            if (locTs >= cldTs) map.set(item.id, item);
+          }
+        });
+        return Array.from(map.values());
+      },
+
+      mergeStatesByTimestamp(localState, cloudState, pendingMeta) {
+        if (!cloudState || !Array.isArray(cloudState.businesses) || !cloudState.businesses.length) {
+          return localState;
+        }
+        if (!localState || !Array.isArray(localState.businesses) || !localState.businesses.length) {
+          return cloudState;
+        }
+        const cloudById = new Map(cloudState.businesses.map(b => [b.id, b]));
+        const mergedBizList = [];
+
+        localState.businesses.forEach(lb => {
+          const cb = cloudById.get(lb.id);
+          if (!cb) {
+            mergedBizList.push(lb);
+          } else {
+            cloudById.delete(lb.id);
+            const locNewer = String(lb.updatedAt || '') >= String(cb.updatedAt || '');
+            const baseMeta = locNewer ? { ...cb, ...lb } : { ...lb, ...cb };
+            baseMeta.orders = this.mergeCollectionByTimestamp(lb.orders, cb.orders, pendingMeta.deletedOrderIds);
+            baseMeta.quotes = this.mergeCollectionByTimestamp(lb.quotes, cb.quotes, pendingMeta.deletedQuoteIds);
+            const maxOrd = baseMeta.orders.reduce((m, o) => Math.max(m, Number(o.number) || 0), 0);
+            const maxQ = baseMeta.quotes.reduce((m, q) => Math.max(m, Number(q.number) || 0), 0);
+            baseMeta.nextNumber = Math.max(Number(lb.nextNumber) || 1, Number(cb.nextNumber) || 1, maxOrd + 1);
+            baseMeta.nextQuoteNumber = Math.max(Number(lb.nextQuoteNumber) || 1, Number(cb.nextQuoteNumber) || 1, maxQ + 1);
+            mergedBizList.push(baseMeta);
+          }
+        });
+
+        // Conservar cualquier negocio adicional que existiera en la nube
+        cloudById.forEach(cb => mergedBizList.push(cb));
+
+        return {
+          activeBusinessId: localState.activeBusinessId || cloudState.activeBusinessId || mergedBizList[0].id,
+          businesses: mergedBizList
+        };
       },
 
       getHeaders() {
@@ -1813,8 +1944,19 @@
         return changed;
       },
 
-      async postCloud(payload) {
+      async postCloud(payload, pendingKind = 'update', deletedId = '') {
         if (this.mode !== 'cloudflare') return false;
+        if (!navigator.onLine) {
+          this.markPendingChange(pendingKind, deletedId);
+          return false;
+        }
+        // Si ya había cambios pendientes offline, hacer fusión completa en orden seguro
+        const pending = this.getPendingMeta();
+        if (pending.dirty && payload.action !== 'sync_all') {
+          this.markPendingChange(pendingKind, deletedId);
+          return this.syncPendingWithCloud(false);
+        }
+
         this.setCloudBadge('syncing', '☁ Guardando...');
         try {
           const res = await fetch(this.apiPath, {
@@ -1824,41 +1966,136 @@
             body: JSON.stringify(payload)
           });
           if (res.status === 401) {
-            this.user = null;
-            this.updateLogoutButton();
-            showAuthScreen('login', 'Tu sesión venció. Inicia sesión nuevamente.');
+            this.markPendingChange(pendingKind, deletedId);
+            showAuthScreen('login', 'Tu sesión venció. Inicia sesión para subir tus cambios pendientes.');
             return false;
           }
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.ok) {
             this._lastCloudError = data.error || `HTTP ${res.status}`;
-            this.setCloudBadge('error', '⚠ Error D1');
+            this.markPendingChange(pendingKind, deletedId);
             return false;
           }
           this._lastCloudError = '';
+          this.clearPendingMeta();
           this.setCloudBadge('ok', '☁ D1 guardado');
           return true;
         } catch (err) {
           this._lastCloudError = String(err?.message || err);
-          this.setCloudBadge('warn', '⚠ Sin conexión');
+          this.markPendingChange(pendingKind, deletedId);
           return false;
         }
       },
 
       scheduleFullCloudSync() {
         if (this.mode !== 'cloudflare') return;
+        if (!navigator.onLine) {
+          this.markPendingChange('update');
+          return;
+        }
         clearTimeout(this._syncTimer);
         this.setCloudBadge('syncing', '☁ Guardando...');
         this._syncTimer = setTimeout(() => {
-          this.postCloud({ action: 'sync_all', appState });
+          if (this.getPendingMeta().dirty) {
+            this.syncPendingWithCloud(false);
+          } else {
+            this.postCloud({ action: 'sync_all', appState }, 'update');
+          }
         }, 420);
+      },
+
+      async syncPendingWithCloud(announce = false) {
+        if (this.mode !== 'cloudflare' || !this.user?.id || !navigator.onLine || this._syncInFlight) return false;
+        const pending = this.getPendingMeta();
+        if (!pending.dirty) {
+          if (announce) await this.loadCloudWorkspace(true);
+          else this.refreshOfflineBadge();
+          return true;
+        }
+
+        this._syncInFlight = true;
+        this.setCloudBadge('syncing', '☁ Sincronizando...');
+        try {
+          // 1. Traer estado actual en la nube para fusionar por updatedAt sin pisar otros dispositivos
+          const getRes = await fetch(this.apiPath, { method: 'GET', credentials: 'same-origin' });
+          if (getRes.status === 401) {
+            this._syncInFlight = false;
+            showAuthScreen('login', 'Inicia sesión para subir tus cambios guardados sin conexión.');
+            return false;
+          }
+          const getData = await getRes.json().catch(() => null);
+          if (!getRes.ok || !getData?.ok) {
+            this._syncInFlight = false;
+            this.refreshOfflineBadge();
+            return false;
+          }
+
+          const localCached = loadStorage(this.getCacheKey(), appState) || appState;
+          const merged = (!getData.empty && getData.appState)
+            ? this.mergeStatesByTimestamp(localCached, getData.appState, pending)
+            : localCached;
+
+          // 2. Subir estado fusionado a D1
+          const postRes = await fetch(this.apiPath, {
+            method: 'POST',
+            headers: this.getHeaders(),
+            credentials: 'same-origin',
+            body: JSON.stringify({ action: 'sync_all', appState: merged })
+          });
+          const postData = await postRes.json().catch(() => ({}));
+          if (!postRes.ok || !postData.ok) {
+            this._syncInFlight = false;
+            this.refreshOfflineBadge();
+            return false;
+          }
+
+          appState = merged;
+          this.ensureTimestampsAll();
+          saveStorage(this.getCacheKey(), appState);
+          this.clearPendingMeta();
+          this._lastCloudError = '';
+          this._syncInFlight = false;
+
+          renderHeader();
+          if (currentTab === 'pedidos') renderOrders();
+          if (currentTab === 'cotizaciones') renderQuotes();
+          if (currentTab === 'logistica') renderLogistics();
+          if (currentTab === 'clientes') renderClients();
+          if (currentTab === 'ajustes') populateSettingsForm();
+          this.setCloudBadge('ok', '☁ D1 sincronizado');
+          if (announce) showToast('✓ Conexión restablecida — cambios sincronizados con Cloudflare D1');
+          return true;
+        } catch (_) {
+          this._syncInFlight = false;
+          this.refreshOfflineBadge();
+          return false;
+        }
       },
 
       async loadCloudWorkspace(showFeedback = false) {
         try {
+          // Si este usuario tenía cambios offline pendientes, fusionar y subir primero
+          if (this.user?.id && this.getPendingMeta().dirty && navigator.onLine) {
+            const cachedLocal = loadStorage(this.getCacheKey(), null);
+            if (cachedLocal && Array.isArray(cachedLocal.businesses) && cachedLocal.businesses.length) {
+              appState = cachedLocal;
+            }
+            const okMerge = await this.syncPendingWithCloud(false);
+            if (okMerge) {
+              hideAuthScreensAndShowApp();
+              this.updateLogoutButton();
+              renderHeader();
+              updatePrivacyButtonUI();
+              switchTab(currentTab || 'pedidos', true);
+              if (showFeedback) showToast('✓ Cambios offline sincronizados con Cloudflare D1');
+              return true;
+            }
+          }
+
           const res = await fetch(this.apiPath, { method: 'GET', credentials: 'same-origin' });
           if (res.status === 401) {
             this.user = null;
+            this.setLastSavedUser(null);
             this.updateLogoutButton();
             showAuthScreen('login');
             return false;
@@ -1877,7 +2114,7 @@
             const freshBiz = createFreshBusinessForUser(this.user, setup.workshopName, setup.rubro);
             appState = { activeBusinessId: freshBiz.id, businesses: [freshBiz] };
             saveStorage(this.getCacheKey(), appState);
-            await this.postCloud({ action: 'sync_all', appState });
+            await this.postCloud({ action: 'sync_all', appState }, 'update');
           } else if (data.appState && Array.isArray(data.appState.businesses) && data.appState.businesses.length) {
             pendingNewUserSetup = null;
             appState = data.appState;
@@ -1895,9 +2132,31 @@
           return true;
         } catch (err) {
           this._lastCloudError = String(err?.message || err);
-          this.setCloudBadge('warn', '⚠ Sin conexión');
+          this.refreshOfflineBadge();
           return false;
         }
+      },
+
+      bootOfflineFallback() {
+        const lastUser = this.getLastSavedUser();
+        if (lastUser) {
+          const cached = loadStorage(this.getCacheKey(lastUser.id), null);
+          if (cached && Array.isArray(cached.businesses) && cached.businesses.length) {
+            this.mode = 'cloudflare';
+            this.user = lastUser;
+            appState = cached;
+            this.ensureTimestampsAll();
+            hideAuthScreensAndShowApp();
+            this.updateLogoutButton();
+            renderHeader();
+            updatePrivacyButtonUI();
+            switchTab('pedidos', true);
+            this.refreshOfflineBadge();
+            showToast('⚡ Modo offline activo — tus cambios se subirán al volver el internet');
+            return true;
+          }
+        }
+        return false;
       },
 
       async initCloud() {
@@ -1913,6 +2172,11 @@
           return;
         }
 
+        // Si arranca directamente sin internet, intentar abrir sesión local cacheada al instante
+        if (!navigator.onLine && this.bootOfflineFallback()) {
+          return;
+        }
+
         bootEl?.classList.remove('hidden');
         shellEl?.classList.add('hidden');
 
@@ -1920,7 +2184,6 @@
           const res = await fetch(this.authPath, { method: 'GET', credentials: 'same-origin' });
           const contentType = res.headers.get('content-type') || '';
           if (!contentType.includes('application/json')) {
-            // Entorno estático (ej. GitHub Pages sin Cloudflare Functions) -> modo local
             bootEl?.classList.add('hidden');
             shellEl?.classList.remove('hidden');
             renderHeader();
@@ -1952,15 +2215,18 @@
 
           if (!data.authenticated || !data.user) {
             this.user = null;
+            this.setLastSavedUser(null);
             this.updateLogoutButton();
             showAuthScreen('login');
             return;
           }
 
           this.user = data.user;
+          this.setLastSavedUser(data.user);
           await this.loadCloudWorkspace(false);
         } catch (_) {
-          // Fallback local si no hay red
+          // Sin conexión al abrir: intentar modo offline con la última sesión guardada
+          if (this.bootOfflineFallback()) return;
           bootEl?.classList.add('hidden');
           shellEl?.classList.remove('hidden');
           renderHeader();
@@ -1974,8 +2240,17 @@
           if (this._lastCloudError) showToast(this._lastCloudError);
           return;
         }
-        this.setCloudBadge('syncing', '☁ Sincronizando...');
-        await this.loadCloudWorkspace(true);
+        if (!navigator.onLine) {
+          this.refreshOfflineBadge();
+          showToast('⚡ Sin conexión — los cambios se sincronizarán automáticamente al volver el internet');
+          return;
+        }
+        if (this.getPendingMeta().dirty) {
+          await this.syncPendingWithCloud(true);
+        } else {
+          this.setCloudBadge('syncing', '☁ Sincronizando...');
+          await this.loadCloudWorkspace(true);
+        }
       },
 
       saveWorkspace(syncCloud = true) {
@@ -2005,7 +2280,7 @@
             order,
             businessMeta: biz,
             updatedQuote
-          });
+          }, 'update');
         }
         return ok;
       },
@@ -2014,7 +2289,7 @@
         biz.orders = (biz.orders || []).filter(o => o.id !== orderId);
         const ok = this.saveWorkspace(false);
         if (this.mode === 'cloudflare') {
-          this.postCloud({ action: 'delete_order', businessId: biz.id, orderId });
+          this.postCloud({ action: 'delete_order', businessId: biz.id, orderId }, 'delete_order', orderId);
         }
         return ok;
       },
@@ -2038,7 +2313,7 @@
             businessId: biz.id,
             quote,
             businessMeta: biz
-          });
+          }, 'update');
         }
         return ok;
       },
@@ -2047,7 +2322,7 @@
         biz.quotes = ensureBizQuotes(biz).filter(q => q.id !== quoteId);
         const ok = this.saveWorkspace(false);
         if (this.mode === 'cloudflare') {
-          this.postCloud({ action: 'delete_quote', businessId: biz.id, quoteId });
+          this.postCloud({ action: 'delete_quote', businessId: biz.id, quoteId }, 'delete_quote', quoteId);
         }
         return ok;
       },
@@ -2375,6 +2650,7 @@
 
         DataStore.mode = 'cloudflare';
         DataStore.user = data.user;
+        DataStore.setLastSavedUser(data.user);
         if (currentAuthMode === 'register' && !data.claimedExisting) {
           pendingNewUserSetup = { workshopName, rubro };
         }
@@ -2393,9 +2669,13 @@
     }
 
     function logoutCloudUser() {
+      const pending = DataStore.getPendingMeta();
+      const extraWarn = pending.dirty
+        ? ` Atención: tienes ${pending.count} cambio(s) sin subir a la nube; reconéctate primero si deseas sincronizarlos antes de salir.`
+        : '';
       openConfirmModal(
         'Cerrar sesión',
-        `¿Seguro que deseas salir de tu cuenta (${DataStore.user?.email || ''})?`,
+        `¿Seguro que deseas salir de tu cuenta (${DataStore.user?.email || ''})?${extraWarn}`,
         async () => {
           try {
             await fetch(DataStore.authPath, {
@@ -2405,6 +2685,7 @@
               body: JSON.stringify({ action: 'logout' })
             });
           } catch (_) {}
+          DataStore.setLastSavedUser(null);
           DataStore.user = null;
           DataStore.updateLogoutButton();
           formDirty = false;
@@ -7148,6 +7429,62 @@
       document.documentElement.classList.toggle('light', isNowLight);
       saveStorage('tallerpro_theme_v1', isNowLight ? 'light' : 'dark');
       applySavedTheme();
+    }
+
+    // =========================================================================
+    // SOPORTE OFFLINE-FIRST, RECONEXIÓN AUTOMÁTICA Y PWA (SERVICE WORKER)
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('btn-install-pwa')?.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      document.getElementById('btn-install-pwa')?.classList.add('hidden');
+      showToast('✓ Taller-Pro instalado en tu equipo');
+    });
+
+    async function promptInstallPWA() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice.catch(() => {});
+      deferredInstallPrompt = null;
+      document.getElementById('btn-install-pwa')?.classList.add('hidden');
+    }
+
+    window.addEventListener('offline', () => {
+      DataStore.refreshOfflineBadge();
+      if (DataStore.mode === 'cloudflare' && DataStore.user) {
+        showToast('⚡ Sin conexión — tus cambios se guardarán en local y se subirán al reconectar');
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (DataStore.mode === 'cloudflare' && DataStore.user) {
+        if (DataStore.getPendingMeta().dirty) {
+          DataStore.syncPendingWithCloud(true);
+        } else {
+          DataStore.setCloudBadge('ok', '☁ D1 sincronizado');
+          showToast('✓ Conexión restablecida');
+        }
+      }
+    });
+
+    // Reintento suave cada 20s si quedaron cambios pendientes con internet activo
+    setInterval(() => {
+      if (navigator.onLine && DataStore.mode === 'cloudflare' && DataStore.user && DataStore.getPendingMeta().dirty) {
+        DataStore.syncPendingWithCloud(true);
+      }
+    }, 20000);
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
     }
 
     // =========================================================================

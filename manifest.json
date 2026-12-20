@@ -1,0 +1,26 @@
+{
+  "name": "Taller-Pro — Gestión de Pedidos",
+  "short_name": "Taller-Pro",
+  "description": "Gestión de pedidos personalizados, cotizaciones, logística de taller y recibos digitales PDF/PNG con soporte offline y Cloudflare D1.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070b12",
+  "theme_color": "#18181b",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/favicon.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo-tallerpro.png",
+      "sizes": "720x540",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
