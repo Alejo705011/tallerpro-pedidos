@@ -234,6 +234,10 @@
               <svg id="auth-eye-on" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
+          <div id="auth-confirm-pwd-wrap" class="hidden relative">
+            <svg class="w-4 h-4 text-slate-300/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 12l2 2 4-4"/><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input id="auth-password-confirm" type="password" minlength="6" autocomplete="new-password" placeholder="Confirmar contraseña" class="auth-glass-input pl-10 pr-3.5 py-3" />
+          </div>
           <div class="flex justify-end">
             <button type="button" onclick="toggleAuthPassword()" class="inline-flex items-center gap-1.5 text-xs text-slate-300/80 hover:text-white transition cursor-pointer">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -281,59 +285,67 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
           <!-- Selector de Local (solo visible si existen múltiples locales) -->
           <div id="workspace-switcher-wrap" class="hidden flex items-center gap-1 bg-[var(--content)] border border-[var(--border)] rounded-lg px-2 py-1">
             <span class="text-xs text-[var(--muted-foreground)] hidden sm:inline pl-1">Local:</span>
             <select id="workspace-switcher" onchange="switchBusiness(this.value)" class="text-xs font-semibold bg-transparent text-[var(--foreground)] py-1 pr-1 focus:outline-none cursor-pointer max-w-[165px]"></select>
           </div>
 
-          <button onclick="openNewOrderFormSafe()" class="brand-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
-            Nuevo Pedido
-          </button>
+          <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
+            <button onclick="openNewOrderFormSafe()" class="brand-btn inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+              <span class="truncate">Nuevo Pedido</span>
+            </button>
 
-          <button id="header-new-quote-btn" onclick="openNewQuoteFormSafe()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Crear nueva cotización">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
-            Nueva Cotización
-          </button>
+            <button id="header-new-quote-btn" onclick="openNewQuoteFormSafe()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Crear nueva cotización">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+              <span class="truncate">Nueva Cotización</span>
+            </button>
+          </div>
 
-          <button id="privacy-mode-btn" type="button" onclick="toggleListPrivacyMode()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Ocultar o mostrar montos en pantalla al atender clientes">
-            <span id="privacy-mode-icon"></span>
-            <span class="hidden sm:inline" id="privacy-mode-label">Privacidad</span>
-          </button>
+          <div class="flex items-center justify-end gap-2">
+            <button id="privacy-mode-btn" type="button" onclick="toggleListPrivacyMode()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Ocultar o mostrar montos en pantalla al atender clientes">
+              <span id="privacy-mode-icon"></span>
+              <span class="hidden sm:inline" id="privacy-mode-label">Privacidad</span>
+            </button>
 
-          <button id="header-settings-btn" onclick="switchTab('ajustes')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Configuración del local, logo y colores">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            <span class="hidden sm:inline">Configuración</span>
-          </button>
+            <button id="header-settings-btn" onclick="switchTab('ajustes')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Configuración del local, logo y colores">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span class="hidden sm:inline">Configuración</span>
+            </button>
 
-          <button id="theme-toggle-btn" onclick="toggleTheme()" class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Cambiar modo oscuro / claro" aria-label="Cambiar tema">
-            <svg id="theme-icon-sun" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-            <svg id="theme-icon-moon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          </button>
+            <button id="theme-toggle-btn" onclick="toggleTheme()" class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Cambiar modo oscuro / claro" aria-label="Cambiar tema">
+              <svg id="theme-icon-sun" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+              <svg id="theme-icon-moon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
 
-          <button id="auth-logout-btn" type="button" onclick="logoutCloudUser()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--error)] border border-[var(--border)] transition cursor-pointer" title="Cerrar sesión">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span class="hidden sm:inline">Salir</span>
-          </button>
+            <button id="auth-logout-btn" type="button" onclick="logoutCloudUser()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--error)] border border-[var(--border)] transition cursor-pointer" title="Cerrar sesión">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span class="hidden sm:inline">Salir</span>
+            </button>
+          </div>
         </div>
       </div>
     </header>
 
     <!-- Navigation Tabs -->
     <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-[var(--border)]" role="tablist">
-      <button data-tab="pedidos" onclick="switchTab('pedidos')" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
-        Pedidos y Abonos
+      <button data-tab="pedidos" onclick="switchTab('pedidos')" class="tab-btn inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <span>Pedidos y Abonos</span>
+        <span id="tab-badge-pedidos" class="hidden font-mono text-xs px-1.5 py-0.2 rounded-full bg-black/15"></span>
       </button>
-      <button data-tab="cotizaciones" onclick="switchTab('cotizaciones')" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
-        Cotizaciones
+      <button data-tab="cotizaciones" onclick="switchTab('cotizaciones')" class="tab-btn inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <span>Cotizaciones</span>
+        <span id="tab-badge-cotizaciones" class="hidden font-mono text-xs px-1.5 py-0.2 rounded-full bg-black/15"></span>
       </button>
-      <button data-tab="logistica" onclick="switchTab('logistica')" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
-        Logística y Tiempos
+      <button data-tab="logistica" onclick="switchTab('logistica')" class="tab-btn inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <span>Logística y Tiempos</span>
+        <span id="tab-badge-logistica" class="hidden font-mono text-xs px-1.5 py-0.2 rounded-full"></span>
       </button>
-      <button data-tab="clientes" onclick="switchTab('clientes')" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
-        Clientes
+      <button data-tab="clientes" onclick="switchTab('clientes')" class="tab-btn inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <span>Clientes</span>
+        <span id="tab-badge-clientes" class="hidden font-mono text-xs px-1.5 py-0.2 rounded-full bg-black/15"></span>
       </button>
     </nav>
 
@@ -376,6 +388,7 @@
         </div>
       </div>
 
+      <div id="orders-filter-meta" class="hidden flex items-center justify-between gap-2 text-xs px-1"></div>
       <div id="orders-container" class="space-y-3"></div>
     </section>
 
@@ -390,7 +403,10 @@
           <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
           <input id="search-quotes" type="text" placeholder="Buscar cotización por N°, cliente, teléfono o detalle..." oninput="renderQuotes()" class="brand-ring w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
         </div>
-        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+        <div class="flex flex-wrap gap-2">
+          <select id="filter-quote-category" onchange="renderQuotes()" class="flex-1 sm:flex-none px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+            <option value="all">Todas las categorías</option>
+          </select>
           <select id="filter-quote-status" onchange="renderQuotes()" class="flex-1 sm:flex-none px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
             <option value="all">Todos los estados</option>
             <option value="Borrador">Borrador</option>
@@ -398,9 +414,15 @@
             <option value="Aprobada">Aprobada</option>
             <option value="Rechazada">Rechazada</option>
           </select>
+          <select id="sort-quotes" onchange="renderQuotes()" class="flex-1 sm:flex-none px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none" title="Ordenar cotizaciones">
+            <option value="recent">Más recientes (#)</option>
+            <option value="expiring">Próximas a vencer</option>
+            <option value="amount">Mayor monto</option>
+          </select>
         </div>
       </div>
 
+      <div id="quotes-filter-meta" class="hidden flex items-center justify-between gap-2 text-xs px-1"></div>
       <div id="quotes-container" class="space-y-3"></div>
     </section>
 
@@ -865,7 +887,8 @@
       </div>
 
       <!-- SUBVISTA A: TABLERO POR ETAPAS -->
-      <div id="logistics-board-view">
+      <div id="logistics-board-view" class="space-y-3">
+        <div id="logistics-bottleneck-bar" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2"></div>
         <div id="logistics-board" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5"></div>
       </div>
 
@@ -920,13 +943,30 @@
     <!-- VISTA 4: DIRECTORIO DE CLIENTES                           -->
     <!-- ========================================================= -->
     <section id="view-clientes" class="hidden space-y-4">
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-base font-bold">Directorio de Clientes</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">Historial automático de pedidos y cotizaciones del taller.</p>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold">Directorio de Clientes</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Historial automático de pedidos y cotizaciones del taller.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="search-clients" type="text" placeholder="Buscar cliente, teléfono o CC/NIT..." oninput="renderClients()" class="brand-ring flex-1 sm:w-64 px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+            <select id="filter-client-type" onchange="renderClients()" class="px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+              <option value="all">Todos los clientes</option>
+              <option value="debt">Con saldo pendiente</option>
+              <option value="orders">Con pedidos</option>
+              <option value="prospects">Solo prospectos</option>
+            </select>
+            <select id="sort-clients" onchange="renderClients()" class="px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+              <option value="value">Mayor volumen</option>
+              <option value="debt">Con deuda primero</option>
+              <option value="orders">Más pedidos</option>
+              <option value="name">Alfabético (A–Z)</option>
+            </select>
+          </div>
         </div>
-        <input id="search-clients" type="text" placeholder="Buscar cliente, teléfono o CC/NIT..." oninput="renderClients()" class="brand-ring w-full sm:w-72 px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
       </div>
+      <div id="clients-filter-meta" class="hidden flex items-center justify-between gap-2 text-xs px-1"></div>
       <div id="clients-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
     </section>
 
@@ -1164,6 +1204,36 @@
         </div>
       </form>
 
+      <!-- Mi Cuenta y Seguridad (solo visible con sesión Cloudflare D1) -->
+      <div id="account-security-card" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+          <div>
+            <h2 class="text-base font-bold">Mi Cuenta y Seguridad</h2>
+            <p id="account-user-info" class="text-xs text-[var(--muted-foreground)]"></p>
+          </div>
+          <button type="button" onclick="logoutAllCloudSessions()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--error)] bg-[var(--content)] border border-[var(--border)] hover:opacity-85 cursor-pointer">
+            Cerrar sesión en todos los dispositivos
+          </button>
+        </div>
+        <form id="change-password-form" onsubmit="submitChangePassword(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Contraseña actual</label>
+            <input id="cp-current" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Nueva contraseña</label>
+            <input id="cp-new" type="password" required minlength="6" autocomplete="new-password" placeholder="Mín. 6 caracteres" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Confirmar nueva</label>
+            <input id="cp-confirm" type="password" required minlength="6" autocomplete="new-password" placeholder="Repetir contraseña" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <button type="submit" class="brand-btn py-2 px-4 rounded-lg text-xs font-bold cursor-pointer">
+            Cambiar contraseña
+          </button>
+        </form>
+      </div>
+
       <!-- Respaldo y Exportación -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
@@ -1176,15 +1246,21 @@
             Instalar app en este equipo
           </button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <button onclick="exportDataJSON()" class="py-2.5 px-4 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
-            Descargar respaldo completo (.json)
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <button onclick="exportDataJSON()" class="py-2.5 px-3.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+            Respaldo completo (.json)
           </button>
-          <button onclick="exportOrdersCSV()" class="py-2.5 px-4 rounded-lg text-xs font-semibold bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
-            Exportar pedidos a Excel (.csv)
+          <button onclick="exportOrdersCSV()" class="py-2.5 px-3.5 rounded-lg text-xs font-semibold bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+            Pedidos Excel (.csv)
           </button>
-          <label class="py-2.5 px-4 rounded-lg text-xs font-semibold bg-[var(--content)] text-[var(--foreground)] border border-dashed border-[var(--border)] hover:opacity-90 cursor-pointer text-center">
-            Restaurar respaldo (.json)
+          <button onclick="exportQuotesCSV()" class="py-2.5 px-3.5 rounded-lg text-xs font-semibold bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+            Cotizaciones Excel (.csv)
+          </button>
+          <button onclick="exportClientsCSV()" class="py-2.5 px-3.5 rounded-lg text-xs font-semibold bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+            Clientes Excel (.csv)
+          </button>
+          <label class="py-2.5 px-3.5 rounded-lg text-xs font-semibold bg-[var(--content)] text-[var(--foreground)] border border-dashed border-[var(--border)] hover:opacity-90 cursor-pointer text-center">
+            Restaurar (.json)
             <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
           </label>
         </div>
@@ -2173,7 +2249,9 @@
         }
 
         // Si arranca directamente sin internet, intentar abrir sesión local cacheada al instante
-        if (!navigator.onLine && this.bootOfflineFallback()) {
+        if (!navigator.onLine) {
+          if (this.bootOfflineFallback()) return;
+          showAuthScreen('login', 'Necesitas conexión a internet la primera vez para iniciar sesión o crear tu cuenta.');
           return;
         }
 
@@ -2227,6 +2305,10 @@
         } catch (_) {
           // Sin conexión al abrir: intentar modo offline con la última sesión guardada
           if (this.bootOfflineFallback()) return;
+          if (!navigator.onLine) {
+            showAuthScreen('login', 'Sin conexión a internet. Conéctate la primera vez para iniciar sesión o crear tu cuenta.');
+            return;
+          }
           bootEl?.classList.add('hidden');
           shellEl?.classList.remove('hidden');
           renderHeader();
@@ -2348,8 +2430,11 @@
       currentAuthMode = mode === 'register' ? 'register' : 'login';
       const isReg = currentAuthMode === 'register';
       document.getElementById('auth-register-fields')?.classList.toggle('hidden', !isReg);
+      document.getElementById('auth-confirm-pwd-wrap')?.classList.toggle('hidden', !isReg);
       const wsInput = document.getElementById('auth-workshop');
       if (wsInput) wsInput.required = isReg;
+      const confInput = document.getElementById('auth-password-confirm');
+      if (confInput) { confInput.required = isReg; if (!isReg) confInput.value = ''; }
       const pwdInput = document.getElementById('auth-password');
       if (pwdInput) pwdInput.autocomplete = isReg ? 'new-password' : 'current-password';
       const subEl = document.getElementById('auth-subtitle');
@@ -2366,12 +2451,14 @@
 
     function toggleAuthPassword() {
       const inp = document.getElementById('auth-password');
+      const conf = document.getElementById('auth-password-confirm');
       const eyeOff = document.getElementById('auth-eye-off');
       const eyeOn = document.getElementById('auth-eye-on');
       const lbl = document.getElementById('auth-show-pwd-text');
       if (!inp) return;
       const show = inp.type === 'password';
       inp.type = show ? 'text' : 'password';
+      if (conf) conf.type = show ? 'text' : 'password';
       eyeOff?.classList.toggle('hidden', show);
       eyeOn?.classList.toggle('hidden', !show);
       if (lbl) lbl.textContent = show ? 'Ocultar contraseña' : 'Mostrar contraseña';
@@ -2626,8 +2713,15 @@
       showAuthError('');
       const email = (document.getElementById('auth-email')?.value || '').trim().toLowerCase();
       const password = document.getElementById('auth-password')?.value || '';
+      const passwordConfirm = document.getElementById('auth-password-confirm')?.value || '';
       const workshopName = (document.getElementById('auth-workshop')?.value || '').trim();
       const rubro = document.getElementById('auth-rubro')?.value || 'general';
+
+      if (currentAuthMode === 'register' && password !== passwordConfirm) {
+        showAuthError('Las contraseñas no coinciden. Verifica ambos campos.');
+        document.getElementById('auth-password-confirm')?.focus();
+        return;
+      }
 
       setAuthLoading(true);
       try {
@@ -2666,6 +2760,63 @@
         showAuthError('Error de conexión. Verifica tu internet e intenta nuevamente.');
         setAuthLoading(false);
       }
+    }
+
+    async function submitChangePassword(e) {
+      e.preventDefault();
+      const currentPassword = document.getElementById('cp-current')?.value || '';
+      const newPassword = document.getElementById('cp-new')?.value || '';
+      const confirmPassword = document.getElementById('cp-confirm')?.value || '';
+      if (newPassword.length < 6) {
+        showToast('⚠ La nueva contraseña debe tener al menos 6 caracteres');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showToast('⚠ Las nuevas contraseñas no coinciden');
+        return;
+      }
+      try {
+        const res = await fetch(DataStore.authPath, {
+          method: 'POST',
+          headers: DataStore.getHeaders(),
+          credentials: 'same-origin',
+          body: JSON.stringify({ action: 'change_password', currentPassword, newPassword })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          showToast('⚠ ' + (data.error || 'No se pudo cambiar la contraseña'));
+          return;
+        }
+        document.getElementById('change-password-form')?.reset();
+        showToast('✓ Contraseña actualizada y sesiones anteriores cerradas');
+      } catch (_) {
+        showToast('⚠ Necesitas conexión a internet para cambiar tu contraseña');
+      }
+    }
+
+    function logoutAllCloudSessions() {
+      openConfirmModal(
+        'Cerrar sesión en todos los dispositivos',
+        'Se cerrará tu sesión en este equipo y en cualquier otro celular o computador donde la hayas dejado abierta. ¿Deseas continuar?',
+        async () => {
+          try {
+            await fetch(DataStore.authPath, {
+              method: 'POST',
+              headers: DataStore.getHeaders(),
+              credentials: 'same-origin',
+              body: JSON.stringify({ action: 'logout_all' })
+            });
+          } catch (_) {}
+          DataStore.setLastSavedUser(null);
+          DataStore.user = null;
+          DataStore.updateLogoutButton();
+          formDirty = false;
+          showAuthScreen('login');
+          showToast('Todas las sesiones fueron cerradas');
+        },
+        'Cerrar todas',
+        'error'
+      );
     }
 
     function logoutCloudUser() {
@@ -2934,12 +3085,13 @@
       });
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const active = btn.dataset.tab === tab || (tab === 'nueva-cotizacion' && btn.dataset.tab === 'cotizaciones');
-        btn.className = 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ' + (
+        btn.className = 'tab-btn inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ' + (
           active
             ? 'brand-btn font-bold'
             : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)]'
         );
       });
+      updateTabBadges();
 
       const settingsBtn = document.getElementById('header-settings-btn');
       if (settingsBtn) {
@@ -2980,13 +3132,37 @@
       else renderKPIs();
     }
 
+    function updateTabBadges() {
+      const biz = getBiz();
+      const activeOrders = (biz.orders || []).filter(o => o.stage !== 'Entregado');
+      const urgentCount = activeOrders.filter(o => getDeliveryStatus(o).daysDiff <= 2).length;
+      const openQuotes = ensureBizQuotes(biz).filter(q => q.status === 'Borrador' || q.status === 'Enviada').length;
+      const clientsCount = Object.keys(getUniqueClientsMap()).length;
+
+      const setB = (id, count, alert = false) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (!count) { el.classList.add('hidden'); return; }
+        el.classList.remove('hidden');
+        el.textContent = count;
+        el.className = alert
+          ? 'font-mono text-xs font-bold px-1.5 rounded-full bg-[var(--warning)]/20 text-[var(--warning)] border border-[var(--warning)]/35'
+          : 'font-mono text-xs px-1.5 rounded-full bg-black/15 opacity-85';
+      };
+
+      setB('tab-badge-pedidos', activeOrders.length, false);
+      setB('tab-badge-cotizaciones', openQuotes, false);
+      setB('tab-badge-logistica', urgentCount > 0 ? urgentCount : activeOrders.length, urgentCount > 0);
+      setB('tab-badge-clientes', clientsCount, false);
+    }
+
     function getEyeToggleButtonHTML(cardKey) {
       const hidden = isMoneyCardHidden(cardKey);
       const title = hidden ? 'Mostrar valor' : 'Ocultar valor';
       const icon = hidden
         ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
         : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
-      return `<button type="button" onclick="toggleMoneyCardVisibility('${cardKey}')" class="p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)] transition cursor-pointer shrink-0" title="${title}" aria-label="${title}">${icon}</button>`;
+      return `<button type="button" onclick="event.stopPropagation(); toggleMoneyCardVisibility('${cardKey}')" class="p-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)] transition cursor-pointer shrink-0" title="${title}" aria-label="${title}">${icon}</button>`;
     }
 
     let listPrivacyMode = loadStorage('tallerpro_list_privacy_v1', false) === true;
@@ -3030,6 +3206,61 @@
       return isMoneyCardHidden(cardKey) ? `${biz.currencySymbol || '$'} ••••••` : formatMoney(val, biz);
     }
 
+    function onOrdersKpiClick(action) {
+      if (action === 'urgent') {
+        switchTab('logistica');
+        return;
+      }
+      if (action === 'receivable') {
+        document.getElementById('filter-payment').value = 'pendiente';
+        document.getElementById('sort-orders').value = 'balance';
+        renderOrders();
+        return;
+      }
+      if (action === 'active') {
+        clearOrdersFilters();
+        document.getElementById('sort-orders').value = 'delivery';
+        renderOrders();
+        return;
+      }
+      if (action === 'collected') {
+        document.getElementById('filter-payment').value = 'all';
+        renderOrders();
+      }
+    }
+
+    function clearOrdersFilters() {
+      document.getElementById('search-orders').value = '';
+      const catEl = document.getElementById('filter-category');
+      if (catEl) catEl.value = 'all';
+      document.getElementById('filter-stage').value = 'all';
+      document.getElementById('filter-payment').value = 'all';
+      const sortEl = document.getElementById('sort-orders');
+      if (sortEl) sortEl.value = 'recent';
+      renderOrders();
+    }
+
+    function renderOrderStageStepper(stage) {
+      const steps = [
+        { id: 'Recibido', label: 'Recibido' },
+        { id: 'Diseño', label: 'Diseño' },
+        { id: 'Producción', label: 'Taller' },
+        { id: 'Listo', label: 'Listo' }
+      ];
+      if (stage === 'Entregado') {
+        return `<div class="inline-flex items-center gap-1.5 text-xs text-[var(--success)] font-semibold"><span>✓ Entregado</span></div>`;
+      }
+      const curIdx = Math.max(0, steps.findIndex(s => s.id === stage));
+      return `
+        <div class="flex items-center gap-1" title="Progreso de taller: ${escapeHTML(stage)}">
+          ${steps.map((s, i) => `
+            <span class="h-1.5 w-6 rounded-full transition" style="background:${i <= curIdx ? 'var(--brand-main)' : 'var(--border)'};opacity:${i < curIdx ? 0.55 : 1}"></span>
+          `).join('')}
+          <span class="text-xs text-[var(--muted-foreground)] ml-1">${steps[curIdx]?.label || stage}</span>
+        </div>
+      `;
+    }
+
     function renderKPIs() {
       const biz = getBiz();
       const orders = biz.orders || [];
@@ -3039,14 +3270,14 @@
       const totalCollected = orders.reduce((s, o) => s + getOrderPaid(o), 0);
 
       const cards = [
-        { label: 'Pedidos en proceso', value: activeOrders.length, sub: `${orders.length} registrados en este local`, tone: 'text-[var(--foreground)]', moneyKey: null },
-        { label: 'Entregas urgentes (≤2d)', value: urgentOrders.length, sub: urgentOrders.length ? 'Revisar tablero de logística' : 'Todo al día', tone: urgentOrders.length ? 'text-[var(--warning)]' : 'text-[var(--success)]', moneyKey: null },
-        { label: 'Abonos recaudados', value: formatPrivateMoney(totalCollected, 'collected', biz), sub: isMoneyCardHidden('collected') ? 'Toca el ojo para ver' : 'Total ingresado en caja', tone: 'text-[var(--success)]', moneyKey: 'collected' },
-        { label: 'Saldo por cobrar', value: formatPrivateMoney(totalReceivable, 'receivable', biz), sub: isMoneyCardHidden('receivable') ? 'Toca el ojo para ver' : 'Pendiente contra entrega', tone: totalReceivable > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]', moneyKey: 'receivable' }
+        { label: 'Pedidos en proceso', value: activeOrders.length, sub: `${orders.length} registrados · clic para ordenar`, tone: 'text-[var(--foreground)]', moneyKey: null, action: 'active' },
+        { label: 'Entregas urgentes (≤2d)', value: urgentOrders.length, sub: urgentOrders.length ? 'Clic para abrir Logística →' : 'Todo al día', tone: urgentOrders.length ? 'text-[var(--warning)]' : 'text-[var(--success)]', moneyKey: null, action: 'urgent' },
+        { label: 'Abonos recaudados', value: formatPrivateMoney(totalCollected, 'collected', biz), sub: isMoneyCardHidden('collected') ? 'Toca el ojo para ver' : 'Total abonado en pedidos', tone: 'text-[var(--success)]', moneyKey: 'collected', action: 'collected' },
+        { label: 'Saldo por cobrar', value: formatPrivateMoney(totalReceivable, 'receivable', biz), sub: isMoneyCardHidden('receivable') ? 'Toca el ojo para ver' : 'Clic para filtrar pendientes', tone: totalReceivable > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]', moneyKey: 'receivable', action: 'receivable' }
       ];
 
       document.getElementById('kpi-grid').innerHTML = cards.map(c => `
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4">
+        <div onclick="onOrdersKpiClick('${c.action}')" class="bg-[var(--card)] border border-[var(--border)] hover:border-[var(--foreground)]/30 rounded-xl p-3.5 sm:p-4 transition cursor-pointer">
           <div class="flex items-center justify-between gap-2">
             <p class="text-xs text-[var(--muted-foreground)] font-medium truncate">${c.label}</p>
             ${c.moneyKey ? getEyeToggleButtonHTML(c.moneyKey) : ''}
@@ -3055,6 +3286,7 @@
           <p class="text-xs text-[var(--muted-foreground)] mt-1 truncate">${c.sub}</p>
         </div>
       `).join('');
+      updateTabBadges();
     }
 
     function populateOrdersCategoryFilter() {
@@ -3104,6 +3336,18 @@
           }
           return Number(b.number) - Number(a.number);
         });
+
+      const metaEl = document.getElementById('orders-filter-meta');
+      const hasOrderFilter = !!(q || catFilter !== 'all' || stageFilter !== 'all' || payFilter !== 'all' || sortMode !== 'recent');
+      if (metaEl) {
+        metaEl.classList.toggle('hidden', !hasOrderFilter);
+        if (hasOrderFilter) {
+          metaEl.innerHTML = `
+            <span class="text-[var(--muted-foreground)]">Mostrando <strong class="text-[var(--foreground)]">${filtered.length}</strong> de ${orders.length} pedido(s)</span>
+            <button type="button" onclick="clearOrdersFilters()" class="text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer">✕ Limpiar filtros</button>
+          `;
+        }
+      }
 
       const container = document.getElementById('orders-container');
       if (!filtered.length) {
@@ -3178,13 +3422,16 @@
             </div>
 
             <div class="pt-2.5 border-t border-[var(--card-border)] flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                <div class="w-full max-w-[200px] h-2 rounded-full bg-[var(--border)] overflow-hidden shrink-0">
-                  <div class="h-full bg-[var(--success)]" style="width:${pct}%"></div>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 flex-1 min-w-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-28 sm:w-36 h-2 rounded-full bg-[var(--border)] overflow-hidden shrink-0">
+                    <div class="h-full bg-[var(--success)]" style="width:${pct}%"></div>
+                  </div>
+                  <span class="text-xs text-[var(--muted-foreground)] font-mono tabular-nums whitespace-nowrap">
+                    Abono: <strong class="text-[var(--foreground)]">${formatListMoney(paid, biz)}</strong> (${pct}%)
+                  </span>
                 </div>
-                <span class="text-xs text-[var(--muted-foreground)] font-mono tabular-nums whitespace-nowrap">
-                  Abono: <strong class="text-[var(--foreground)]">${formatListMoney(paid, biz)}</strong> (${pct}%)
-                </span>
+                ${renderOrderStageStepper(o.stage)}
               </div>
 
               <div class="flex flex-wrap items-center gap-1.5">
@@ -3768,7 +4015,27 @@
       return biz.closedSunday !== false;
     }
 
+    function isCustomClosedDate(iso, biz = getBiz()) {
+      return Array.isArray(biz.closedDates) && biz.closedDates.includes(iso);
+    }
+
+    function toggleClosedDate(iso) {
+      const biz = getBiz();
+      biz.closedDates = Array.isArray(biz.closedDates) ? biz.closedDates : [];
+      const idx = biz.closedDates.indexOf(iso);
+      if (idx >= 0) {
+        biz.closedDates.splice(idx, 1);
+        showToast(`${formatDateES(iso)} habilitado como día laboral`);
+      } else {
+        biz.closedDates.push(iso);
+        showToast(`${formatDateES(iso)} marcado como día cerrado / festivo`);
+      }
+      persistState();
+      renderCalendar();
+    }
+
     function isWorkingDayISO(iso, biz = getBiz()) {
+      if (isCustomClosedDate(iso, biz)) return false;
       const d = isoToLocalDate(iso);
       if (d.getDay() === 0 && isBizSundayClosed(biz)) return false;
       return true;
@@ -3944,6 +4211,30 @@
       ];
       const nextMap = { Recibido: 'Diseño', Diseño: 'Producción', Producción: 'Listo', Listo: 'Entregado' };
       const prevMap = { Diseño: 'Recibido', Producción: 'Diseño', Listo: 'Producción' };
+
+      // Barra visual de distribución / cuellos de botella por etapa
+      const bnEl = document.getElementById('logistics-bottleneck-bar');
+      const colStats = columns.map((col, ci) => {
+        const items = (biz.orders || []).filter(o => o.stage === col.id);
+        return { ...col, count: items.length, color: ['#38bdf8', '#a78bfa', '#f59e0b', '#22c55e'][ci] };
+      });
+      const totalActiveKanban = colStats.reduce((s, c) => s + c.count, 0);
+      if (bnEl) {
+        bnEl.classList.toggle('hidden', totalActiveKanban === 0);
+        if (totalActiveKanban > 0) {
+          bnEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold">Distribución de pedidos en taller (${totalActiveKanban} activos)</span>
+              <div class="flex flex-wrap items-center gap-3 text-[var(--muted-foreground)]">
+                ${colStats.map(c => `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${c.color}"></span>${c.id}: <strong class="text-[var(--foreground)] font-mono">${c.count}</strong></span>`).join('')}
+              </div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--border)] overflow-hidden flex">
+              ${colStats.filter(c => c.count > 0).map(c => `<div style="width:${(c.count / totalActiveKanban) * 100}%;background:${c.color}" title="${c.title}: ${c.count}"></div>`).join('')}
+            </div>
+          `;
+        }
+      }
 
       board.innerHTML = columns.map(col => {
         const list = (biz.orders || [])
@@ -4368,6 +4659,12 @@
             ? `<button onclick="scheduleForDate('${iso}', ${simWorkDays})" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/40 hover:opacity-90 cursor-pointer">⚠ Agendar igualmente (lleno)</button>`
             : `<button onclick="scheduleForDate('${iso}', ${simWorkDays})" class="brand-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">+ Agendar entrega aquí</button>`;
 
+      const isCustomClosed = isCustomClosedDate(iso, biz);
+      const isSundayClosed = isoToLocalDate(iso).getDay() === 0 && isBizSundayClosed(biz);
+      const holidayToggleHTML = (!info.isPast && !isSundayClosed)
+        ? `<button type="button" onclick="toggleClosedDate('${iso}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">${isCustomClosed ? 'Habilitar día laboral' : 'Marcar día cerrado / festivo'}</button>`
+        : '';
+
       return `
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
@@ -4375,11 +4672,14 @@
               <h4 class="text-sm font-bold capitalize">${title}</h4>
               <p class="text-xs ${loadTextColor(info.status)} font-semibold">
                 ${info.status === 'closed'
-                  ? 'Día de descanso'
+                  ? (isCustomClosed ? 'Día marcado como festivo / cerrado' : 'Día de descanso')
                   : `${info.used}h ocupadas de ${info.hoursPerDay}h · Quedan ${info.free}h libres (${info.pct}%)`}
               </p>
             </div>
-            ${scheduleActionHTML}
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${holidayToggleHTML}
+              ${scheduleActionHTML}
+            </div>
           </div>
 
           <div class="w-full h-2 rounded-full bg-[var(--border)] overflow-hidden">
@@ -4458,21 +4758,67 @@
       return map;
     }
 
+    function clearClientsFilters() {
+      document.getElementById('search-clients').value = '';
+      const typeEl = document.getElementById('filter-client-type');
+      if (typeEl) typeEl.value = 'all';
+      const sortEl = document.getElementById('sort-clients');
+      if (sortEl) sortEl.value = 'value';
+      renderClients();
+    }
+
+    function openClientWhatsApp(idx) {
+      const c = window.__renderedClients?.[idx];
+      if (!c) return;
+      const phone = formatWhatsAppPhone(c.phone);
+      if (!phone) {
+        showToast('Este cliente no tiene celular registrado');
+        return;
+      }
+      const biz = getBiz();
+      const greet = `Hola ${c.name || ''}, te saludamos de *${biz.name || 'Taller-Pro'}*.`;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(greet)}`, '_blank', 'noopener,noreferrer');
+    }
+
     function renderClients() {
+      const allClients = Object.values(getUniqueClientsMap());
       const q = (document.getElementById('search-clients').value || '').trim().toLowerCase();
       const qDigits = q.replace(/\D+/g, '');
-      const clients = Object.values(getUniqueClientsMap())
+      const typeFilter = document.getElementById('filter-client-type')?.value || 'all';
+      const sortMode = document.getElementById('sort-clients')?.value || 'value';
+
+      const clients = allClients
         .filter(c => {
+          if (typeFilter === 'debt' && c.pendingBalance <= 0) return false;
+          if (typeFilter === 'orders' && c.ordersCount <= 0) return false;
+          if (typeFilter === 'prospects' && c.ordersCount > 0) return false;
           if (!q) return true;
           const textHit = [c.name, c.phone, c.doc, c.email, c.address].join(' ').toLowerCase().includes(q);
           const phoneDigits = String(c.phone || '').replace(/\D+/g, '');
           return textHit || (qDigits.length >= 3 && phoneDigits.includes(qDigits));
         })
-        .sort((a, b) => (b.totalSpent + b.quotedTotal) - (a.totalSpent + a.quotedTotal));
+        .sort((a, b) => {
+          if (sortMode === 'debt') return b.pendingBalance - a.pendingBalance;
+          if (sortMode === 'orders') return b.ordersCount - a.ordersCount;
+          if (sortMode === 'name') return (a.name || '').localeCompare(b.name || '');
+          return (b.totalSpent + b.quotedTotal) - (a.totalSpent + a.quotedTotal);
+        });
+
+      const metaEl = document.getElementById('clients-filter-meta');
+      const hasClientFilter = !!(q || typeFilter !== 'all' || sortMode !== 'value');
+      if (metaEl) {
+        metaEl.classList.toggle('hidden', !hasClientFilter);
+        if (hasClientFilter) {
+          metaEl.innerHTML = `
+            <span class="text-[var(--muted-foreground)]">Mostrando <strong class="text-[var(--foreground)]">${clients.length}</strong> de ${allClients.length} cliente(s)</span>
+            <button type="button" onclick="clearClientsFilters()" class="text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer">✕ Limpiar filtros</button>
+          `;
+        }
+      }
 
       const grid = document.getElementById('clients-grid');
       if (!clients.length) {
-        grid.innerHTML = `<div class="col-span-full bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-xs text-[var(--muted-foreground)]">Aún no hay clientes registrados en este local.</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-xs text-[var(--muted-foreground)]">No hay clientes para mostrar con los filtros actuales.</div>`;
         return;
       }
 
@@ -4514,12 +4860,15 @@
                      <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/30 font-semibold">Prospecto</span>`
                 }
               </div>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button onclick="openNewOrderForClientIndex(${idx})" class="brand-btn py-1.5 px-2.5 rounded-lg text-xs font-bold cursor-pointer">
+              <div class="flex items-center gap-1.5">
+                <button onclick="openNewOrderForClientIndex(${idx})" class="brand-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold cursor-pointer">
                   + Pedido
                 </button>
-                <button onclick="openNewQuoteForClientIndex(${idx})" class="py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
-                  + Cotización
+                <button onclick="openNewQuoteForClientIndex(${idx})" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+                  + Cotiz.
+                </button>
+                <button type="button" onclick="openClientWhatsApp(${idx})" class="py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-[var(--success)]/15 text-[var(--success)] border border-[var(--success)]/35 hover:opacity-90 cursor-pointer shrink-0" title="Abrir chat en WhatsApp" aria-label="WhatsApp">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
                 </button>
               </div>
             </div>
@@ -4981,6 +5330,13 @@
       renderLiveBrandPreview();
       const delBizBtn = document.getElementById('btn-delete-business');
       if (delBizBtn) delBizBtn.classList.toggle('hidden', appState.businesses.length <= 1);
+      const accCard = document.getElementById('account-security-card');
+      const accInfo = document.getElementById('account-user-info');
+      const isCloudAuth = DataStore.mode === 'cloudflare' && !!DataStore.user;
+      if (accCard) accCard.classList.toggle('hidden', !isCloudAuth);
+      if (accInfo && isCloudAuth) {
+        accInfo.textContent = `Sesión iniciada como ${DataStore.user.email} · Tus datos se sincronizan de forma privada en Cloudflare D1.`;
+      }
     }
 
     function renderPalettePresets() {
@@ -6019,6 +6375,37 @@
       showToast('Pedidos exportados a Excel (.csv)');
     }
 
+    function exportQuotesCSV() {
+      const biz = getBiz();
+      const quotes = ensureBizQuotes(biz);
+      const headers = ['Codigo', 'Emitida', 'Valida_Hasta', 'Estado', 'Cliente', 'Telefono', 'Categoria', 'Detalle', 'Subtotal', 'Descuento_Pct', 'IVA_Pct', 'Total'];
+      const rows = quotes.map(q => {
+        const t = getQuoteTotals(q);
+        const ref = (q.items || []).map(i => `${i.qty}x ${i.ref}`).join(' | ');
+        return [
+          formatQuoteCode(q.number), q.dateIssued, q.validUntil, q.status,
+          q.client?.name, q.client?.phone, q.category, ref,
+          t.subtotal, t.discPct, t.taxPct, t.total
+        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `cotizaciones-${sanitizeFilename(biz.name)}-${todayISO(0)}.csv`);
+      showToast('Cotizaciones exportadas a Excel (.csv)');
+    }
+
+    function exportClientsCSV() {
+      const biz = getBiz();
+      const clients = Object.values(getUniqueClientsMap());
+      const headers = ['Nombre', 'Telefono', 'CC_NIT', 'Email', 'Direccion', 'Pedidos', 'Cotizaciones', 'Total_Pedidos', 'Saldo_Pendiente', 'Total_Cotizado'];
+      const rows = clients.map(c => [
+        c.name, c.phone, c.doc, c.email, c.address,
+        c.ordersCount, c.quotesCount, c.totalSpent, c.pendingBalance, c.quotedTotal
+      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `clientes-${sanitizeFilename(biz.name)}-${todayISO(0)}.csv`);
+      showToast('Clientes exportados a Excel (.csv)');
+    }
+
     function importDataJSON(e) {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -6153,9 +6540,48 @@
       return { label: `Válida ${diff}d`, tone: 'success', expired: false, daysLeft: diff };
     }
 
+    function onQuotesKpiClick(action) {
+      if (action === 'open') {
+        document.getElementById('filter-quote-status').value = 'Enviada';
+        renderQuotes();
+      } else if (action === 'approved') {
+        document.getElementById('filter-quote-status').value = 'Aprobada';
+        renderQuotes();
+      } else if (action === 'expiring') {
+        document.getElementById('filter-quote-status').value = 'all';
+        document.getElementById('sort-quotes').value = 'expiring';
+        renderQuotes();
+      } else {
+        clearQuotesFilters();
+      }
+    }
+
+    function clearQuotesFilters() {
+      const sEl = document.getElementById('search-quotes');
+      if (sEl) sEl.value = '';
+      const catEl = document.getElementById('filter-quote-category');
+      if (catEl) catEl.value = 'all';
+      const stEl = document.getElementById('filter-quote-status');
+      if (stEl) stEl.value = 'all';
+      const sortEl = document.getElementById('sort-quotes');
+      if (sortEl) sortEl.value = 'recent';
+      renderQuotes();
+    }
+
+    function populateQuotesCategoryFilter() {
+      const biz = getBiz();
+      const sel = document.getElementById('filter-quote-category');
+      if (!sel) return;
+      const prev = sel.value || 'all';
+      const cats = [...new Set([...(biz.categories || []), ...ensureBizQuotes(biz).map(q => q.category).filter(Boolean)])];
+      sel.innerHTML = '<option value="all">Todas las categorías</option>' +
+        cats.map(c => `<option value="${escapeHTML(c)}" ${c === prev ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('');
+    }
+
     function renderQuotes() {
       const biz = getBiz();
       const quotes = ensureBizQuotes(biz);
+      populateQuotesCategoryFilter();
 
       const pending = quotes.filter(q => q.status === 'Borrador' || q.status === 'Enviada');
       const approved = quotes.filter(q => q.status === 'Aprobada');
@@ -6167,12 +6593,12 @@
       const rate = quotes.length ? Math.round((approved.length / quotes.length) * 100) : 0;
 
       document.getElementById('quotes-kpi-grid').innerHTML = [
-        { label: 'Cotizaciones abiertas', value: pending.length, sub: `${quotes.length} registradas en total`, tone: 'text-[var(--foreground)]', moneyKey: null },
-        { label: 'En negociación', value: formatPrivateMoney(pendingValue, 'quotesPending', biz), sub: isMoneyCardHidden('quotesPending') ? 'Toca el ojo para ver' : 'Monto pendiente por cerrar', tone: 'text-[var(--warning)]', moneyKey: 'quotesPending' },
-        { label: 'Aprobadas', value: `${approved.length} (${rate}%)`, sub: 'Convertidas o confirmadas', tone: 'text-[var(--success)]', moneyKey: null },
-        { label: 'Por vencer / vencidas', value: expiring.length, sub: expiring.length ? 'Hacer seguimiento al cliente' : 'Todas vigentes', tone: expiring.length ? 'text-[var(--error)]' : 'text-[var(--success)]', moneyKey: null }
+        { label: 'Cotizaciones abiertas', value: pending.length, sub: `${quotes.length} registradas · clic para ver`, tone: 'text-[var(--foreground)]', moneyKey: null, action: 'open' },
+        { label: 'En negociación', value: formatPrivateMoney(pendingValue, 'quotesPending', biz), sub: isMoneyCardHidden('quotesPending') ? 'Toca el ojo para ver' : 'Monto pendiente por cerrar', tone: 'text-[var(--warning)]', moneyKey: 'quotesPending', action: 'all' },
+        { label: 'Aprobadas', value: `${approved.length} (${rate}%)`, sub: 'Clic para filtrar aprobadas', tone: 'text-[var(--success)]', moneyKey: null, action: 'approved' },
+        { label: 'Por vencer / vencidas', value: expiring.length, sub: expiring.length ? 'Clic para ordenar urgentes' : 'Todas vigentes', tone: expiring.length ? 'text-[var(--error)]' : 'text-[var(--success)]', moneyKey: null, action: 'expiring' }
       ].map(c => `
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4">
+        <div onclick="onQuotesKpiClick('${c.action}')" class="bg-[var(--card)] border border-[var(--border)] hover:border-[var(--foreground)]/30 rounded-xl p-3.5 sm:p-4 transition cursor-pointer">
           <div class="flex items-center justify-between gap-2">
             <p class="text-xs text-[var(--muted-foreground)] font-medium truncate">${c.label}</p>
             ${c.moneyKey ? getEyeToggleButtonHTML(c.moneyKey) : ''}
@@ -6181,12 +6607,16 @@
           <p class="text-xs text-[var(--muted-foreground)] mt-1 truncate">${c.sub}</p>
         </div>
       `).join('');
+      updateTabBadges();
 
       const qSearch = (document.getElementById('search-quotes')?.value || '').trim().toLowerCase();
+      const catFilter = document.getElementById('filter-quote-category')?.value || 'all';
       const statusFilter = document.getElementById('filter-quote-status')?.value || 'all';
+      const sortMode = document.getElementById('sort-quotes')?.value || 'recent';
 
       const filtered = quotes
         .filter(q => {
+          if (catFilter !== 'all' && q.category !== catFilter) return false;
           if (statusFilter !== 'all' && q.status !== statusFilter) return false;
           if (!qSearch) return true;
           const hay = [
@@ -6195,7 +6625,27 @@
           ].join(' ').toLowerCase();
           return hay.includes(qSearch);
         })
-        .sort((a, b) => Number(b.number) - Number(a.number));
+        .sort((a, b) => {
+          if (sortMode === 'expiring') {
+            return getQuoteValidityInfo(a).daysLeft - getQuoteValidityInfo(b).daysLeft;
+          }
+          if (sortMode === 'amount') {
+            return getQuoteTotals(b).total - getQuoteTotals(a).total;
+          }
+          return Number(b.number) - Number(a.number);
+        });
+
+      const qMetaEl = document.getElementById('quotes-filter-meta');
+      const hasQFilter = !!(qSearch || catFilter !== 'all' || statusFilter !== 'all' || sortMode !== 'recent');
+      if (qMetaEl) {
+        qMetaEl.classList.toggle('hidden', !hasQFilter);
+        if (hasQFilter) {
+          qMetaEl.innerHTML = `
+            <span class="text-[var(--muted-foreground)]">Mostrando <strong class="text-[var(--foreground)]">${filtered.length}</strong> de ${quotes.length} cotización(es)</span>
+            <button type="button" onclick="clearQuotesFilters()" class="text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer">✕ Limpiar filtros</button>
+          `;
+        }
+      }
 
       const container = document.getElementById('quotes-container');
       if (!filtered.length) {
