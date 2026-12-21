@@ -1,5 +1,5 @@
 // Cloudflare Pages Function: /api/auth
-// Registro abierto, inicio de sesión, cierre de sesión y verificación de sesión activa
+// Registro abierto, login, logout, cambio de contraseña y cierre global de sesiones
 
 import {
   jsonResponse,
@@ -79,7 +79,7 @@ export async function onRequestPost(context) {
         'INSERT INTO users (id, email, name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)'
       ).bind(userId, email, name, hashHex, saltHex, now).run();
 
-      // Si es el primer usuario y ya había datos previos sin dueño en D1 (ej. Acrílicos 3D), se vinculan a su cuenta
+      // Si es el primer usuario y ya había datos previos sin dueño en D1, se vinculan a su cuenta
       let claimedExisting = false;
       if (isFirstUser) {
         const unclaimed = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM workspaces WHERE user_id = ''").first();
@@ -123,7 +123,6 @@ export async function onRequestPost(context) {
         return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'Correo o contraseña incorrectos.' }, 401);
       }
 
-      // Limpiar sesiones vencidas del usuario
       await env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?')
         .bind(userRow.id, new Date().toISOString()).run();
 
@@ -137,6 +136,45 @@ export async function onRequestPost(context) {
         200,
         { 'Set-Cookie': cookieHeader }
       );
+    }
+
+    if (action === 'change_password') {
+      const user = await getSessionUser(request, env.DB);
+      if (!user) {
+        return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'Debes iniciar sesión primero.' }, 401);
+      }
+      const currentPassword = String(body.currentPassword || '');
+      const newPassword = String(body.newPassword || '');
+      if (newPassword.length < 6) {
+        return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'La nueva contraseña debe tener al menos 6 caracteres.' }, 400);
+      }
+      const userRow = await env.DB.prepare(
+        'SELECT id, password_hash, password_salt FROM users WHERE id = ? LIMIT 1'
+      ).bind(user.id).first();
+      if (!userRow) {
+        return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'Usuario no encontrado.' }, 404);
+      }
+      const okCurrent = await verifyPassword(currentPassword, userRow.password_salt, userRow.password_hash);
+      if (!okCurrent) {
+        return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'La contraseña actual es incorrecta.' }, 401);
+      }
+      const { saltHex, hashHex } = await hashPassword(newPassword);
+      await env.DB.batch([
+        env.DB.prepare('UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?').bind(hashHex, saltHex, user.id),
+        env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id)
+      ]);
+      const freshCookie = await createSession(request, env.DB, user.id);
+      return jsonResponse({ ok: true, cloud: 'cloudflare-d1', message: 'Contraseña actualizada correctamente.' }, 200, { 'Set-Cookie': freshCookie });
+    }
+
+    if (action === 'logout_all') {
+      const user = await getSessionUser(request, env.DB);
+      if (!user) {
+        return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'Sin sesión activa.' }, 401);
+      }
+      await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
+      const clearCookie = await deleteSession(request, env.DB);
+      return jsonResponse({ ok: true, cloud: 'cloudflare-d1' }, 200, { 'Set-Cookie': clearCookie });
     }
 
     if (action === 'logout') {

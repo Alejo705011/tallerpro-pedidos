@@ -1,7 +1,7 @@
 // Cloudflare Pages Function: /api/workspace
-// Aislado estrictamente por usuario autenticado (cookie HttpOnly tallerpro_session)
+// Aislado estrictamente por usuario autenticado + protección anti-colisión de IDs
 
-import { jsonResponse, ensureAuthAndAppSchema, getSessionUser } from './_auth.js';
+import { jsonResponse, randomHex, ensureAuthAndAppSchema, getSessionUser } from './_auth.js';
 
 function stripBizCollections(biz) {
   const copy = { ...biz };
@@ -14,6 +14,20 @@ async function userOwnsBusiness(db, userId, businessId) {
   const row = await db.prepare('SELECT id FROM workspaces WHERE id = ? AND user_id = ? LIMIT 1')
     .bind(businessId, userId).first();
   return !!row;
+}
+
+async function ensureOwnedRowId(db, table, rawId, userId) {
+  const safeTable = table === 'quotes' ? 'quotes' : 'orders';
+  const row = await db.prepare(
+    `SELECT w.user_id AS owner_id
+     FROM ${safeTable} t
+     LEFT JOIN workspaces w ON w.id = t.business_id
+     WHERE t.id = ? LIMIT 1`
+  ).bind(rawId).first();
+  if (row && row.owner_id && row.owner_id !== userId) {
+    return `${rawId}-${userId.slice(-6)}-${randomHex(2)}`;
+  }
+  return rawId;
 }
 
 export async function onRequestGet(context) {
@@ -117,7 +131,8 @@ export async function onRequestPost(context) {
       const owns = await userOwnsBusiness(env.DB, user.id, body.businessId);
       if (!owns) return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'Sin permiso sobre este taller.' }, 403);
 
-      const o = body.order;
+      const safeOrderId = await ensureOwnedRowId(env.DB, 'orders', body.order.id, user.id);
+      const o = { ...body.order, id: safeOrderId };
       const stmts = [
         env.DB.prepare(
           `INSERT OR REPLACE INTO orders (id, business_id, number, stage, date_delivery, data_json, created_at, updated_at)
@@ -141,7 +156,8 @@ export async function onRequestPost(context) {
         );
       }
       if (body.updatedQuote?.id) {
-        const q = body.updatedQuote;
+        const safeQId = await ensureOwnedRowId(env.DB, 'quotes', body.updatedQuote.id, user.id);
+        const q = { ...body.updatedQuote, id: safeQId };
         stmts.push(
           env.DB.prepare(
             `INSERT OR REPLACE INTO quotes (id, business_id, number, status, data_json, created_at, updated_at)
@@ -172,7 +188,8 @@ export async function onRequestPost(context) {
       const owns = await userOwnsBusiness(env.DB, user.id, body.businessId);
       if (!owns) return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'Sin permiso sobre este taller.' }, 403);
 
-      const q = body.quote;
+      const safeQId = await ensureOwnedRowId(env.DB, 'quotes', body.quote.id, user.id);
+      const q = { ...body.quote, id: safeQId };
       const stmts = [
         env.DB.prepare(
           `INSERT OR REPLACE INTO quotes (id, business_id, number, status, data_json, created_at, updated_at)
@@ -215,7 +232,6 @@ export async function onRequestPost(context) {
 
       for (const b of state.businesses) {
         const isActive = b.id === state.activeBusinessId ? 1 : 0;
-        // Evitar colisiones de ID con otros usuarios si alguien importa un respaldo con ID genérico
         const otherOwner = await env.DB.prepare('SELECT user_id FROM workspaces WHERE id = ? LIMIT 1').bind(b.id).first();
         const safeBizId = (otherOwner && otherOwner.user_id && otherOwner.user_id !== user.id)
           ? `${b.id}-${user.id.slice(-6)}`
@@ -229,36 +245,40 @@ export async function onRequestPost(context) {
         );
 
         for (const o of (b.orders || [])) {
+          const safeOrderId = await ensureOwnedRowId(env.DB, 'orders', o.id, user.id);
+          const safeOrder = safeOrderId === o.id ? o : { ...o, id: safeOrderId };
           stmts.push(
             env.DB.prepare(
               `INSERT OR REPLACE INTO orders (id, business_id, number, stage, date_delivery, data_json, created_at, updated_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
             ).bind(
-              o.id,
+              safeOrder.id,
               safeBizId,
-              Number(o.number) || 0,
-              String(o.stage || 'Recibido'),
-              String(o.dateDelivery || ''),
-              JSON.stringify(o),
-              String(o.createdAt || now),
-              String(o.updatedAt || now)
+              Number(safeOrder.number) || 0,
+              String(safeOrder.stage || 'Recibido'),
+              String(safeOrder.dateDelivery || ''),
+              JSON.stringify(safeOrder),
+              String(safeOrder.createdAt || now),
+              String(safeOrder.updatedAt || now)
             )
           );
         }
 
         for (const q of (b.quotes || [])) {
+          const safeQuoteId = await ensureOwnedRowId(env.DB, 'quotes', q.id, user.id);
+          const safeQuote = safeQuoteId === q.id ? q : { ...q, id: safeQuoteId };
           stmts.push(
             env.DB.prepare(
               `INSERT OR REPLACE INTO quotes (id, business_id, number, status, data_json, created_at, updated_at)
                VALUES (?, ?, ?, ?, ?, ?, ?)`
             ).bind(
-              q.id,
+              safeQuote.id,
               safeBizId,
-              Number(q.number) || 0,
-              String(q.status || 'Enviada'),
-              JSON.stringify(q),
-              String(q.createdAt || now),
-              String(q.updatedAt || now)
+              Number(safeQuote.number) || 0,
+              String(safeQuote.status || 'Enviada'),
+              JSON.stringify(safeQuote),
+              String(safeQuote.createdAt || now),
+              String(safeQuote.updatedAt || now)
             )
           );
         }
