@@ -1,5 +1,5 @@
 // Service Worker de Taller-Pro — Soporte Offline-First (PWA)
-const CACHE_NAME = 'tallerpro-pwa-v3';
+const CACHE_NAME = 'tallerpro-pwa-v4';
 const CORE_ASSETS = [
   '/',
   '/index.html',
