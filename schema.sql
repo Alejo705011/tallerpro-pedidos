@@ -53,3 +53,16 @@ CREATE TABLE IF NOT EXISTS quotes (
 );
 
 CREATE INDEX IF NOT EXISTS idx_quotes_business ON quotes (business_id, number DESC);
+
+CREATE TABLE IF NOT EXISTS visits (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL,
+  visit_date TEXT NOT NULL,
+  visit_time TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Programada',
+  data_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_visits_business ON visits (business_id, visit_date ASC, visit_time ASC);

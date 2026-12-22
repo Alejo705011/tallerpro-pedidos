@@ -329,6 +329,9 @@
       </div>
     </header>
 
+    <!-- Banner de recordatorio de visita próxima (1 hora antes o según config) -->
+    <div id="visit-alert-banner" class="hidden rounded-xl border border-[var(--warning)]/50 bg-[var(--warning)]/12 px-4 py-3 shadow-md"></div>
+
     <!-- Navigation Tabs -->
     <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-[var(--border)]" role="tablist">
       <button data-tab="pedidos" onclick="switchTab('pedidos')" class="tab-btn inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
@@ -342,6 +345,10 @@
       <button data-tab="logistica" onclick="switchTab('logistica')" class="tab-btn inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
         <span>Logística y Tiempos</span>
         <span id="tab-badge-logistica" class="hidden font-mono text-xs px-1.5 py-0.2 rounded-full"></span>
+      </button>
+      <button id="tab-btn-visitas" data-tab="visitas" onclick="switchTab('visitas')" class="tab-btn inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+        <span id="tab-label-visitas">Visitas Técnicas</span>
+        <span id="tab-badge-visitas" class="hidden font-mono text-xs px-1.5 py-0.2 rounded-full"></span>
       </button>
       <button data-tab="clientes" onclick="switchTab('clientes')" class="tab-btn inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
         <span>Clientes</span>
@@ -940,6 +947,57 @@
     </section>
 
     <!-- ========================================================= -->
+    <!-- VISTA 3B: VISITAS TÉCNICAS / CITAS (CONFIGURABLE)         -->
+    <!-- ========================================================= -->
+    <section id="view-visitas" class="hidden space-y-4">
+      <div id="visits-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 id="visits-heading-title" class="text-base font-bold">Visitas Técnicas</h2>
+            <p id="visits-heading-sub" class="text-xs text-[var(--muted-foreground)]">Agenda visitas a locales o citas con aviso automático antes de cada compromiso.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-visit-notifs" type="button" onclick="handleVisitNotifsButtonClick()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-90 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span id="btn-visit-notifs-label">Activar notificaciones</span>
+            </button>
+            <button type="button" onclick="openVisitModal()" class="brand-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm hover:opacity-95 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+              <span id="btn-new-visit-label">Agendar visita</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between pt-2 border-t border-[var(--card-border)]">
+          <div class="relative flex-1 min-w-0">
+            <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input id="search-visits" type="text" placeholder="Buscar por cliente, dirección, teléfono, responsable o nota..." oninput="renderVisits()" class="brand-ring w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="filter-visit-range" onchange="renderVisits()" class="flex-1 sm:flex-none px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+              <option value="upcoming">Próximas y hoy</option>
+              <option value="today">Solo hoy</option>
+              <option value="all">Todas las fechas</option>
+              <option value="past">Pasadas / Realizadas</option>
+            </select>
+            <select id="filter-visit-status" onchange="renderVisits()" class="flex-1 sm:flex-none px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+              <option value="all">Todos los estados</option>
+              <option value="Programada">Programada</option>
+              <option value="Confirmada">Confirmada</option>
+              <option value="Realizada">Realizada</option>
+              <option value="Cancelada">Cancelada</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="visits-filter-meta" class="hidden flex items-center justify-between gap-2 text-xs px-1"></div>
+      <div id="visits-container" class="space-y-3"></div>
+    </section>
+
+    <!-- ========================================================= -->
     <!-- VISTA 4: DIRECTORIO DE CLIENTES                           -->
     <!-- ========================================================= -->
     <section id="view-clientes" class="hidden space-y-4">
@@ -1193,6 +1251,50 @@
             </div>
           </div>
 
+          <!-- Módulo configurable de Visitas Técnicas / Citas -->
+          <div class="p-3.5 sm:p-4 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider">Módulo de Visitas / Citas (Configurable)</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">Adapta la agenda y los avisos previos a tu tipo de negocio (visitas técnicas, mediciones, degustaciones, citas...).</p>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+                <input id="s-visits-enabled" type="checkbox" class="rounded accent-[var(--primary)]" />
+                Activar pestaña
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Nombre de la pestaña</label>
+                <input id="s-visits-label" type="text" maxlength="28" placeholder="Ej. Visitas Técnicas, Mediciones, Citas..." class="brand-ring w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+                <p class="text-xs text-[var(--muted-foreground)] mt-1">Así aparecerá en el menú principal del taller.</p>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Notificación por defecto antes de la cita</label>
+                <select id="s-visits-reminder" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="15">15 minutos antes</option>
+                  <option value="30">30 minutos antes</option>
+                  <option value="60">1 hora antes (Recomendado)</option>
+                  <option value="120">2 horas antes</option>
+                  <option value="1440">1 día antes (24h)</option>
+                  <option value="0">Sin aviso automático</option>
+                </select>
+                <p class="text-xs text-[var(--muted-foreground)] mt-1">Se puede ajustar individualmente en cada visita.</p>
+              </div>
+              <div class="space-y-2 flex flex-col justify-between">
+                <div class="space-y-1.5">
+                  <span class="block text-xs font-semibold">Tipos de visita / cita (toca para editar)</span>
+                  <div id="settings-spec3-list" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <button type="button" onclick="openSpecOptionModal(3, -1)" class="w-full py-1.5 px-3 rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--border)] hover:border-[var(--foreground)]/40 transition cursor-pointer flex items-center justify-center gap-1">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+                  Nuevo tipo
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--card-border)]">
             <button type="submit" class="brand-btn px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer">
               Guardar todos los cambios de este local
@@ -1326,6 +1428,98 @@
             <button type="button" onclick="closeModal('modal-category')" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-[var(--content)] border border-[var(--border)] cursor-pointer">Cancelar</button>
             <button type="submit" class="brand-btn px-5 py-2 rounded-full text-xs font-bold cursor-pointer">Guardar</button>
           </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: AGENDAR / EDITAR VISITA TÉCNICA O CITA             -->
+  <!-- ========================================================= -->
+  <div id="modal-visit" onclick="if(event.target===this) closeModal('modal-visit')" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-xl p-5 space-y-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b border-[var(--card-border)]">
+        <div>
+          <h3 id="visit-modal-title" class="text-sm font-bold">Agendar Visita Técnica</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Configura la hora, dirección y recordatorio previo para no perder la cita.</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-visit')" class="w-8 h-8 rounded-full bg-[var(--content)] border border-[var(--border)] flex items-center justify-center text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <form id="visit-form" onsubmit="saveVisitForm(event)" class="space-y-3.5">
+        <input type="hidden" id="v-edit-id" value="" />
+
+        <div>
+          <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Cargar cliente frecuente (opcional)</label>
+          <select id="v-quick-client" onchange="fillVisitClientFromQuick(this.value)" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="">— Escribir cliente nuevo o seleccionar existente —</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Cliente / Local *</label>
+            <input id="v-client-name" type="text" required placeholder="Ej. Ferretería Central" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Celular / WhatsApp *</label>
+            <input id="v-client-phone" type="tel" required placeholder="Ej. 316 891 6803" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Dirección / Ubicación del local *</label>
+            <input id="v-address" type="text" required placeholder="Ej. Calle 18 # 24-10, Centro (o referencia exacta)" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Fecha *</label>
+            <input id="v-date" type="date" required class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Hora *</label>
+            <input id="v-time" type="time" required class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Tipo de visita / cita</label>
+            <select id="v-type" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Notificar antes</label>
+            <select id="v-reminder" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="15">15 minutos antes</option>
+              <option value="30">30 minutos antes</option>
+              <option value="60">1 hora antes</option>
+              <option value="120">2 horas antes</option>
+              <option value="1440">1 día antes (24h)</option>
+              <option value="0">Sin aviso</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Responsable / Técnico</label>
+            <input id="v-technician" type="text" placeholder="Ej. Alejandro" class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Estado</label>
+            <select id="v-status" class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="Programada">Programada</option>
+              <option value="Confirmada">Confirmada</option>
+              <option value="Realizada">Realizada</option>
+              <option value="Cancelada">Cancelada</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Notas / Detalles a revisar en sitio</label>
+            <textarea id="v-notes" rows="2" placeholder="Ej. Llevar metro y escalera, revisar altura de fachada y punto de corriente 110V..." class="brand-ring w-full px-3 py-2 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]"></textarea>
+          </div>
+          <div class="sm:col-span-2 space-y-1.5">
+            <label class="block text-xs font-medium text-[var(--muted-foreground)]">Foto de fachada / referencia (opcional · pega con Ctrl + V)</label>
+            <div id="visit-design-box"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--card-border)]">
+          <button type="button" onclick="closeModal('modal-visit')" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-[var(--content)] border border-[var(--border)] cursor-pointer">Cancelar</button>
+          <button type="submit" class="brand-btn px-5 py-2 rounded-full text-xs font-bold cursor-pointer">
+            <span id="visit-save-btn-label">Guardar visita</span>
+          </button>
         </div>
       </form>
     </div>
@@ -1570,6 +1764,10 @@
         spec1Options: ['LED Blanco Frío', 'LED Blanco Cálido', 'Neón Flex (Especificar color)', 'LED RGB / Control', 'Sin iluminación'],
         spec2Label: 'Entrega / Servicio',
         spec2Options: ['Incluye instalación', 'Entrega en local', 'Envío a domicilio'],
+        visitsEnabled: true,
+        visitsLabel: 'Visitas Técnicas',
+        visitsReminderMinutes: 60,
+        visitsTypes: ['Toma de medidas', 'Revisión de fachada / eléctrica', 'Instalación en sitio', 'Mantenimiento / garantía', 'Asesoría presencial'],
         main: '#c8d400',
         sec: '#18181b'
       },
@@ -1582,6 +1780,10 @@
         spec1Options: ['DTF Full Color', 'Sublimación', 'Vinilo Textil', 'Serigrafía', 'Bordado Computarizado'],
         spec2Label: 'Entrega / Envío',
         spec2Options: ['Recoge en local', 'Domicilio urbano', 'Envío nacional'],
+        visitsEnabled: true,
+        visitsLabel: 'Citas y Muestras',
+        visitsReminderMinutes: 60,
+        visitsTypes: ['Entrega de muestras', 'Toma de tallas', 'Revisión de diseño', 'Visita a empresa'],
         main: '#7c3aed',
         sec: '#1e1b4b'
       },
@@ -1594,6 +1796,10 @@
         spec1Options: ['RH Melamina', 'MDF Pintado Poliuretano', 'Madera Maciza', 'Enchapado Natural'],
         spec2Label: 'Instalación / Transporte',
         spec2Options: ['Incluye transporte e instalación', 'Solo fabricación (recoge en taller)', 'Envío sin instalación'],
+        visitsEnabled: true,
+        visitsLabel: 'Mediciones en Sitio',
+        visitsReminderMinutes: 60,
+        visitsTypes: ['Toma de medidas', 'Revisión de espacio', 'Instalación en sitio', 'Ajuste / garantía'],
         main: '#d97706',
         sec: '#292524'
       },
@@ -1606,6 +1812,10 @@
         spec1Options: ['Vainilla / Crema', 'Chocolate / Arequipe', 'Red Velvet / Queso Crema', 'Fondant Personalizado', 'Frutos Rojos'],
         spec2Label: 'Modalidad de Entrega',
         spec2Options: ['Recoge en tienda', 'Domicilio programado', 'Montaje en evento'],
+        visitsEnabled: true,
+        visitsLabel: 'Citas y Degustaciones',
+        visitsReminderMinutes: 60,
+        visitsTypes: ['Degustación', 'Asesoría de evento', 'Montaje en sitio', 'Entrega especial'],
         main: '#e11d48',
         sec: '#4c0519'
       },
@@ -1618,6 +1828,10 @@
         spec1Options: ['Propalcote 300g + Plastificado', 'Adhesivo Vinilo', 'Lona Banner 13oz', 'Papel Bond / Ecológico'],
         spec2Label: 'Entrega',
         spec2Options: ['Entrega en local', 'Domicilio', 'Incluye instalación'],
+        visitsEnabled: true,
+        visitsLabel: 'Citas de Diseño',
+        visitsReminderMinutes: 60,
+        visitsTypes: ['Revisión de arte', 'Prueba de color / papel', 'Visita comercial', 'Entrega corporativa'],
         main: '#dc2626',
         sec: '#1f2937'
       },
@@ -1630,6 +1844,10 @@
         spec1Options: ['Estándar', 'Premium', 'Personalizado según diseño'],
         spec2Label: 'Entrega / Servicio',
         spec2Options: ['Entrega en local', 'Domicilio / Envío', 'Servicio a domicilio'],
+        visitsEnabled: true,
+        visitsLabel: 'Visitas / Citas',
+        visitsReminderMinutes: 60,
+        visitsTypes: ['Visita técnica', 'Toma de medidas', 'Asesoría presencial', 'Instalación / entrega'],
         main: '#2563eb',
         sec: '#0f172a'
       }
@@ -1734,7 +1952,12 @@
         spec1Options: [...t.spec1Options],
         spec2Label: t.spec2Label,
         spec2Options: [...t.spec2Options],
-        orders: migratedOrders
+        visitsEnabled: t.visitsEnabled !== false,
+        visitsLabel: t.visitsLabel,
+        visitsReminderMinutes: t.visitsReminderMinutes || 60,
+        visitsTypes: [...t.visitsTypes],
+        orders: migratedOrders,
+        visits: []
       };
     }
 
@@ -1823,8 +2046,13 @@
         spec1Options: [...tpl.spec1Options],
         spec2Label: tpl.spec2Label,
         spec2Options: [...tpl.spec2Options],
+        visitsEnabled: tpl.visitsEnabled !== false,
+        visitsLabel: tpl.visitsLabel || 'Visitas / Citas',
+        visitsReminderMinutes: tpl.visitsReminderMinutes || 60,
+        visitsTypes: [...(tpl.visitsTypes || RUBRO_TEMPLATES.general.visitsTypes)],
         orders: [],
         quotes: [],
+        visits: [],
         updatedAt: now
       };
     }
@@ -1864,13 +2092,14 @@
       getPendingMeta(userId = this.user?.id) {
         const meta = loadStorage(this.getPendingKey(userId), null);
         if (!meta || typeof meta !== 'object') {
-          return { dirty: false, count: 0, deletedOrderIds: [], deletedQuoteIds: [] };
+          return { dirty: false, count: 0, deletedOrderIds: [], deletedQuoteIds: [], deletedVisitIds: [] };
         }
         return {
           dirty: !!meta.dirty,
           count: Number(meta.count) || 0,
           deletedOrderIds: Array.isArray(meta.deletedOrderIds) ? meta.deletedOrderIds : [],
-          deletedQuoteIds: Array.isArray(meta.deletedQuoteIds) ? meta.deletedQuoteIds : []
+          deletedQuoteIds: Array.isArray(meta.deletedQuoteIds) ? meta.deletedQuoteIds : [],
+          deletedVisitIds: Array.isArray(meta.deletedVisitIds) ? meta.deletedVisitIds : []
         };
       },
 
@@ -1879,7 +2108,7 @@
       },
 
       clearPendingMeta(userId = this.user?.id) {
-        this.setPendingMeta({ dirty: false, count: 0, deletedOrderIds: [], deletedQuoteIds: [] }, userId);
+        this.setPendingMeta({ dirty: false, count: 0, deletedOrderIds: [], deletedQuoteIds: [], deletedVisitIds: [] }, userId);
       },
 
       markPendingChange(kind = 'update', deletedId = '') {
@@ -1892,6 +2121,9 @@
         }
         if (kind === 'delete_quote' && deletedId && !meta.deletedQuoteIds.includes(deletedId)) {
           meta.deletedQuoteIds.push(deletedId);
+        }
+        if (kind === 'delete_visit' && deletedId && !meta.deletedVisitIds.includes(deletedId)) {
+          meta.deletedVisitIds.push(deletedId);
         }
         this.setPendingMeta(meta);
         this.refreshOfflineBadge();
@@ -1949,6 +2181,7 @@
             const baseMeta = locNewer ? { ...cb, ...lb } : { ...lb, ...cb };
             baseMeta.orders = this.mergeCollectionByTimestamp(lb.orders, cb.orders, pendingMeta.deletedOrderIds);
             baseMeta.quotes = this.mergeCollectionByTimestamp(lb.quotes, cb.quotes, pendingMeta.deletedQuoteIds);
+            baseMeta.visits = this.mergeCollectionByTimestamp(lb.visits, cb.visits, pendingMeta.deletedVisitIds);
             const maxOrd = baseMeta.orders.reduce((m, o) => Math.max(m, Number(o.number) || 0), 0);
             const maxQ = baseMeta.quotes.reduce((m, q) => Math.max(m, Number(q.number) || 0), 0);
             baseMeta.nextNumber = Math.max(Number(lb.nextNumber) || 1, Number(cb.nextNumber) || 1, maxOrd + 1);
@@ -2008,6 +2241,10 @@
         (biz.quotes || []).forEach(q => {
           if (!q.createdAt) { q.createdAt = q.dateIssued ? `${q.dateIssued}T12:00:00.000Z` : now; changed = true; }
           if (!q.updatedAt) { q.updatedAt = q.createdAt; changed = true; }
+        });
+        (biz.visits || []).forEach(v => {
+          if (!v.createdAt) { v.createdAt = v.date ? `${v.date}T12:00:00.000Z` : now; changed = true; }
+          if (!v.updatedAt) { v.updatedAt = v.createdAt; changed = true; }
         });
         return changed;
       },
@@ -2136,8 +2373,10 @@
           if (currentTab === 'pedidos') renderOrders();
           if (currentTab === 'cotizaciones') renderQuotes();
           if (currentTab === 'logistica') renderLogistics();
+          if (currentTab === 'visitas') renderVisits();
           if (currentTab === 'clientes') renderClients();
           if (currentTab === 'ajustes') populateSettingsForm();
+          checkUpcomingVisitReminders();
           this.setCloudBadge('ok', '☁ D1 sincronizado');
           if (announce) showToast('✓ Conexión restablecida — cambios sincronizados con Cloudflare D1');
           return true;
@@ -2409,6 +2648,39 @@
         return ok;
       },
 
+      saveVisit(biz, visit, isNew) {
+        const visits = ensureBizVisits(biz);
+        const now = this.nowISO();
+        if (!visit.createdAt) visit.createdAt = now;
+        visit.updatedAt = now;
+        if (isNew) {
+          visits.push(visit);
+        } else {
+          const idx = visits.findIndex(v => v.id === visit.id);
+          if (idx >= 0) visits[idx] = visit;
+          else visits.push(visit);
+        }
+        const ok = this.saveWorkspace(false);
+        if (this.mode === 'cloudflare') {
+          this.postCloud({
+            action: 'save_visit',
+            businessId: biz.id,
+            visit,
+            businessMeta: biz
+          }, 'update');
+        }
+        return ok;
+      },
+
+      deleteVisit(biz, visitId) {
+        biz.visits = ensureBizVisits(biz).filter(v => v.id !== visitId);
+        const ok = this.saveWorkspace(false);
+        if (this.mode === 'cloudflare') {
+          this.postCloud({ action: 'delete_visit', businessId: biz.id, visitId }, 'delete_visit', visitId);
+        }
+        return ok;
+      },
+
       prepareAsset(dataUrl, _kind = 'design') {
         return dataUrl || '';
       }
@@ -2491,6 +2763,7 @@
       document.getElementById('auth-boot-screen')?.classList.add('hidden');
       document.getElementById('auth-screen')?.classList.add('hidden');
       document.getElementById('app-shell')?.classList.remove('hidden');
+      setTimeout(() => { if (typeof checkUpcomingVisitReminders === 'function') checkUpcomingVisitReminders(); }, 300);
     }
 
     // =========================================================================
@@ -3024,6 +3297,12 @@
           .join('');
       }
       updateAppFavicon(biz);
+      const vCfg = getVisitsConfig(biz);
+      const vTabBtn = document.getElementById('tab-btn-visitas');
+      const vTabLbl = document.getElementById('tab-label-visitas');
+      if (vTabBtn) vTabBtn.classList.toggle('hidden', !vCfg.enabled);
+      if (vTabLbl) vTabLbl.textContent = vCfg.label;
+      if (!vCfg.enabled && currentTab === 'visitas') switchTab('pedidos', true);
     }
 
     function updateAppFavicon(biz = getBiz()) {
@@ -3080,7 +3359,7 @@
       }
       if (tab !== 'nuevo' && tab !== 'nueva-cotizacion') formDirty = false;
       currentTab = tab;
-      ['pedidos', 'cotizaciones', 'nueva-cotizacion', 'nuevo', 'logistica', 'clientes', 'ajustes'].forEach(t => {
+      ['pedidos', 'cotizaciones', 'nueva-cotizacion', 'nuevo', 'logistica', 'visitas', 'clientes', 'ajustes'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -3105,6 +3384,7 @@
       if (tab === 'pedidos') renderOrders();
       if (tab === 'cotizaciones') renderQuotes();
       if (tab === 'logistica') renderLogistics();
+      if (tab === 'visitas') renderVisits();
       if (tab === 'clientes') renderClients();
       if (tab === 'ajustes') populateSettingsForm();
     }
@@ -3153,6 +3433,16 @@
       setB('tab-badge-pedidos', activeOrders.length, false);
       setB('tab-badge-cotizaciones', openQuotes, false);
       setB('tab-badge-logistica', urgentCount > 0 ? urgentCount : activeOrders.length, urgentCount > 0);
+      const vCfg = getVisitsConfig(biz);
+      if (vCfg.enabled) {
+        const visits = ensureBizVisits(biz).filter(v => v.status === 'Programada' || v.status === 'Confirmada');
+        const todayStr = todayISO(0);
+        const urgentVisits = visits.filter(v => {
+          const mins = getVisitMinutesUntil(v);
+          return v.date === todayStr || (mins !== null && mins <= (v.reminderMinutes ?? vCfg.reminderMinutes ?? 60));
+        }).length;
+        setB('tab-badge-visitas', visits.length, urgentVisits > 0);
+      }
       setB('tab-badge-clientes', clientsCount, false);
     }
 
@@ -4927,6 +5217,15 @@
           count++;
         }
       });
+      ensureBizVisits(biz).forEach(v => {
+        if (normalizeClientKey({ name: v.clientName, phone: v.clientPhone }) === origKey) {
+          v.clientName = updated.name;
+          v.clientPhone = updated.phone;
+          if (!v.address && updated.address) v.address = updated.address;
+          v.updatedAt = now;
+          count++;
+        }
+      });
       persistState();
       closeModal('modal-edit-client');
       renderClients();
@@ -5200,13 +5499,37 @@
     }
 
     // =========================================================================
-    // GESTOR VISUAL DE OPCIONES DE CAMPO TÉCNICO 1 Y 2 (SOLO NOMBRES)
+    // GESTOR VISUAL DE OPCIONES DE CAMPO TÉCNICO 1, 2 Y TIPOS DE VISITA (SOLO NOMBRES)
     // =========================================================================
+    function getSpecFieldMeta(fieldNum) {
+      if (fieldNum === 3) {
+        return {
+          key: 'visitsTypes',
+          fallback: [...RUBRO_TEMPLATES.avisos.visitsTypes],
+          defaultTitle: 'Tipos de visita / cita'
+        };
+      }
+      if (fieldNum === 2) {
+        return {
+          key: 'spec2Options',
+          fallback: ['Entrega en local'],
+          defaultTitle: 'Campo técnico 2'
+        };
+      }
+      return {
+        key: 'spec1Options',
+        fallback: ['Estándar'],
+        defaultTitle: 'Campo técnico 1'
+      };
+    }
+
     function renderSettingsSpecOptions(fieldNum) {
       const biz = getBiz();
-      const key = fieldNum === 1 ? 'spec1Options' : 'spec2Options';
-      const fallback = fieldNum === 1 ? ['Estándar'] : ['Entrega en local'];
-      const list = biz[key]?.length ? biz[key] : fallback;
+      const meta = getSpecFieldMeta(fieldNum);
+      if (fieldNum === 3 && (!Array.isArray(biz.visitsTypes) || !biz.visitsTypes.length)) {
+        biz.visitsTypes = [...meta.fallback];
+      }
+      const list = biz[meta.key]?.length ? biz[meta.key] : meta.fallback;
       const el = document.getElementById(`settings-spec${fieldNum}-list`);
       if (!el) return;
 
@@ -5224,10 +5547,15 @@
 
     function openSpecOptionModal(fieldNum, idx = -1) {
       const biz = getBiz();
-      const key = fieldNum === 1 ? 'spec1Options' : 'spec2Options';
-      const list = biz[key] || [];
+      const meta = getSpecFieldMeta(fieldNum);
+      if (fieldNum === 3 && (!Array.isArray(biz.visitsTypes) || !biz.visitsTypes.length)) {
+        biz.visitsTypes = [...meta.fallback];
+      }
+      const list = biz[meta.key] || [];
       const isEdit = idx >= 0 && idx < list.length;
-      const fieldTitle = document.getElementById(`s-spec${fieldNum}-label`)?.value.trim() || (fieldNum === 1 ? 'Campo técnico 1' : 'Campo técnico 2');
+      const fieldTitle = fieldNum === 3
+        ? (document.getElementById('s-visits-label')?.value.trim() || meta.defaultTitle)
+        : (document.getElementById(`s-spec${fieldNum}-label`)?.value.trim() || meta.defaultTitle);
 
       document.getElementById('spec-opt-field').value = fieldNum;
       document.getElementById('spec-opt-index').value = isEdit ? idx : -1;
@@ -5241,24 +5569,25 @@
     function saveSpecOptionModal(e) {
       e.preventDefault();
       const biz = getBiz();
-      const fieldNum = Number(document.getElementById('spec-opt-field').value) === 2 ? 2 : 1;
-      const key = fieldNum === 1 ? 'spec1Options' : 'spec2Options';
-      biz[key] = biz[key] || [];
+      const rawNum = Number(document.getElementById('spec-opt-field').value);
+      const fieldNum = rawNum === 3 ? 3 : (rawNum === 2 ? 2 : 1);
+      const meta = getSpecFieldMeta(fieldNum);
+      biz[meta.key] = Array.isArray(biz[meta.key]) && biz[meta.key].length ? biz[meta.key] : [...meta.fallback];
       const idx = Number(document.getElementById('spec-opt-index').value);
       const val = document.getElementById('spec-opt-name').value.trim();
       if (!val) return;
 
-      const dup = biz[key].findIndex((x, i) => i !== idx && x.toLowerCase() === val.toLowerCase());
+      const dup = biz[meta.key].findIndex((x, i) => i !== idx && x.toLowerCase() === val.toLowerCase());
       if (dup >= 0) {
         showToast('Esa opción ya existe');
         return;
       }
 
-      if (idx >= 0 && idx < biz[key].length) {
-        biz[key][idx] = val;
+      if (idx >= 0 && idx < biz[meta.key].length) {
+        biz[meta.key][idx] = val;
         showToast('Opción actualizada');
       } else {
-        biz[key].push(val);
+        biz[meta.key].push(val);
         showToast('Opción agregada');
       }
 
@@ -5269,20 +5598,21 @@
 
     function quickDeleteSpecOption(fieldNum, idx) {
       const biz = getBiz();
-      const key = fieldNum === 1 ? 'spec1Options' : 'spec2Options';
-      if (!biz[key] || biz[key].length <= 1) {
+      const meta = getSpecFieldMeta(fieldNum);
+      if (!biz[meta.key] || biz[meta.key].length <= 1) {
         showToast('Debe quedar al menos 1 opción');
         return;
       }
-      const name = biz[key][idx];
-      biz[key].splice(idx, 1);
+      const name = biz[meta.key][idx];
+      biz[meta.key].splice(idx, 1);
       persistState();
       renderSettingsSpecOptions(fieldNum);
       showToast(`Opción "${name}" eliminada`);
     }
 
     function deleteSpecOptionFromModal() {
-      const fieldNum = Number(document.getElementById('spec-opt-field').value) === 2 ? 2 : 1;
+      const rawNum = Number(document.getElementById('spec-opt-field').value);
+      const fieldNum = rawNum === 3 ? 3 : (rawNum === 2 ? 2 : 1);
       const idx = Number(document.getElementById('spec-opt-index').value);
       if (idx < 0) return;
       closeModal('modal-spec-option');
@@ -5314,6 +5644,14 @@
       document.getElementById('s-spec2-label').value = biz.spec2Label || '';
       renderSettingsSpecOptions(1);
       renderSettingsSpecOptions(2);
+      const vCfg = getVisitsConfig(biz);
+      const vEnEl = document.getElementById('s-visits-enabled');
+      const vLblEl = document.getElementById('s-visits-label');
+      const vRemEl = document.getElementById('s-visits-reminder');
+      if (vEnEl) vEnEl.checked = vCfg.enabled;
+      if (vLblEl) vLblEl.value = vCfg.label;
+      if (vRemEl) vRemEl.value = String(vCfg.reminderMinutes);
+      renderSettingsSpecOptions(3);
       document.getElementById('s-use-dims').checked = biz.useDimensions !== false;
       document.getElementById('s-dim-unit').value = biz.dimUnit || 'cm';
 
@@ -5506,15 +5844,27 @@
       biz.spec2Options = [...tpl.spec2Options];
       biz.useDimensions = tpl.useDimensions;
       biz.dimUnit = tpl.dimUnit;
+      biz.visitsEnabled = tpl.visitsEnabled !== false;
+      biz.visitsLabel = tpl.visitsLabel || 'Visitas Técnicas';
+      biz.visitsReminderMinutes = tpl.visitsReminderMinutes !== undefined ? tpl.visitsReminderMinutes : 60;
+      biz.visitsTypes = [...(tpl.visitsTypes || RUBRO_TEMPLATES.general.visitsTypes)];
       persistState();
+      renderHeader();
       renderSettingsCategoriesGrid();
       document.getElementById('s-spec1-label').value = tpl.spec1Label;
       document.getElementById('s-spec2-label').value = tpl.spec2Label;
       renderSettingsSpecOptions(1);
       renderSettingsSpecOptions(2);
+      const vEnEl = document.getElementById('s-visits-enabled');
+      const vLblEl = document.getElementById('s-visits-label');
+      const vRemEl = document.getElementById('s-visits-reminder');
+      if (vEnEl) vEnEl.checked = biz.visitsEnabled;
+      if (vLblEl) vLblEl.value = biz.visitsLabel;
+      if (vRemEl) vRemEl.value = String(biz.visitsReminderMinutes);
+      renderSettingsSpecOptions(3);
       document.getElementById('s-use-dims').checked = tpl.useDimensions;
       document.getElementById('s-dim-unit').value = tpl.dimUnit;
-      showToast('Plantilla aplicada a categorías y campos técnicos');
+      showToast('Plantilla aplicada a categorías, campos técnicos y visitas');
     }
 
     function parseCommaList(str, fallback) {
@@ -5547,6 +5897,15 @@
       if (!biz.spec2Options || !biz.spec2Options.length) biz.spec2Options = ['Entrega en local'];
       biz.useDimensions = document.getElementById('s-use-dims').checked;
       biz.dimUnit = document.getElementById('s-dim-unit').value;
+      const vEnEl = document.getElementById('s-visits-enabled');
+      const vLblEl = document.getElementById('s-visits-label');
+      const vRemEl = document.getElementById('s-visits-reminder');
+      if (vEnEl) biz.visitsEnabled = vEnEl.checked;
+      if (vLblEl) biz.visitsLabel = vLblEl.value.trim() || 'Visitas Técnicas';
+      if (vRemEl) biz.visitsReminderMinutes = Math.max(0, Number(vRemEl.value) || 0);
+      if (!Array.isArray(biz.visitsTypes) || !biz.visitsTypes.length) {
+        biz.visitsTypes = [...RUBRO_TEMPLATES.avisos.visitsTypes];
+      }
 
       const mainHex = document.getElementById('s-color-main').value;
       const secHex = document.getElementById('s-color-sec').value;
@@ -7672,6 +8031,7 @@
     // =========================================================================
     let orderDesignDataUrl = '';
     let quoteDesignDataUrl = '';
+    let visitPhotoDataUrl = '';
 
     function compressDesignImageFile(file, onDone) {
       if (!file || !file.type.startsWith('image/')) return;
@@ -7703,20 +8063,22 @@
       if (!file) return;
       compressDesignImageFile(file, dataUrl => {
         if (target === 'order') orderDesignDataUrl = dataUrl;
+        else if (target === 'visit') visitPhotoDataUrl = dataUrl;
         else quoteDesignDataUrl = dataUrl;
-        markFormDirty();
+        if (target !== 'visit') markFormDirty();
         renderDesignUploadBox(target);
-        showToast('Imagen de diseño adjuntada');
+        showToast(target === 'visit' ? 'Foto de referencia adjuntada' : 'Imagen de diseño adjuntada');
       });
       e.target.value = '';
     }
 
     function removeDesignImage(target) {
       if (target === 'order') orderDesignDataUrl = '';
+      else if (target === 'visit') visitPhotoDataUrl = '';
       else quoteDesignDataUrl = '';
-      markFormDirty();
+      if (target !== 'visit') markFormDirty();
       renderDesignUploadBox(target);
-      showToast('Imagen de diseño removida');
+      showToast('Imagen removida');
     }
 
     function handleDesignDragOver(e) {
@@ -7735,17 +8097,19 @@
       if (!file || !file.type.startsWith('image/')) return;
       compressDesignImageFile(file, dataUrl => {
         if (target === 'order') orderDesignDataUrl = dataUrl;
+        else if (target === 'visit') visitPhotoDataUrl = dataUrl;
         else quoteDesignDataUrl = dataUrl;
-        markFormDirty();
+        if (target !== 'visit') markFormDirty();
         renderDesignUploadBox(target);
-        showToast('Imagen de diseño cargada');
+        showToast(target === 'visit' ? 'Foto de referencia cargada' : 'Imagen de diseño cargada');
       });
     }
 
     function renderDesignUploadBox(target) {
-      const box = document.getElementById(target === 'order' ? 'order-design-box' : 'quote-design-box');
+      const boxId = target === 'order' ? 'order-design-box' : (target === 'visit' ? 'visit-design-box' : 'quote-design-box');
+      const box = document.getElementById(boxId);
       if (!box) return;
-      const src = target === 'order' ? orderDesignDataUrl : quoteDesignDataUrl;
+      const src = target === 'order' ? orderDesignDataUrl : (target === 'visit' ? visitPhotoDataUrl : quoteDesignDataUrl);
       if (src) {
         box.innerHTML = `
           <div ondragover="handleDesignDragOver(event)" ondragleave="handleDesignDragLeave(event)" ondrop="handleDesignDrop('${target}', event)" class="flex flex-col sm:flex-row items-center gap-3 p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] transition">
@@ -7817,9 +8181,15 @@
       if (q?.designImage) openImageViewer(`Diseño · ${formatQuoteCode(q.number)} (${q.client?.name || ''})`, q.designImage);
     }
 
-    // Pegar captura de diseño directo con Ctrl + V cuando estás en Nuevo Pedido o Nueva Cotización
+    function openImageViewerByVisit(visitId) {
+      const v = ensureBizVisits(getBiz()).find(x => x.id === visitId);
+      if (v?.photo) openImageViewer(`Foto de sitio · ${v.clientName || 'Visita'}`, v.photo);
+    }
+
+    // Pegar captura directo con Ctrl + V en Pedido, Cotización o Modal de Visita
     document.addEventListener('paste', e => {
-      if (currentTab !== 'nuevo' && currentTab !== 'nueva-cotizacion') return;
+      const visitModalOpen = !document.getElementById('modal-visit')?.classList.contains('hidden');
+      if (!visitModalOpen && currentTab !== 'nuevo' && currentTab !== 'nueva-cotizacion') return;
       const items = e.clipboardData?.items;
       if (!items) return;
       for (const item of items) {
@@ -7827,13 +8197,14 @@
           const file = item.getAsFile();
           if (file) {
             e.preventDefault();
-            const target = currentTab === 'nuevo' ? 'order' : 'quote';
+            const target = visitModalOpen ? 'visit' : (currentTab === 'nuevo' ? 'order' : 'quote');
             compressDesignImageFile(file, dataUrl => {
               if (target === 'order') orderDesignDataUrl = dataUrl;
+              else if (target === 'visit') visitPhotoDataUrl = dataUrl;
               else quoteDesignDataUrl = dataUrl;
-              markFormDirty();
+              if (target !== 'visit') markFormDirty();
               renderDesignUploadBox(target);
-              showToast('Imagen de diseño pegada desde el portapapeles');
+              showToast('Imagen pegada desde el portapapeles');
             });
             break;
           }
@@ -7853,7 +8224,7 @@
     // Cerrar modales con tecla Escape
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      ['modal-image-viewer', 'modal-confirm', 'modal-edit-client', 'modal-category', 'modal-spec-option', 'modal-payment', 'modal-receipt', 'modal-quote'].forEach(id => {
+      ['modal-image-viewer', 'modal-confirm', 'modal-edit-client', 'modal-visit', 'modal-category', 'modal-spec-option', 'modal-payment', 'modal-receipt', 'modal-quote'].forEach(id => {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
       });
@@ -7936,6 +8307,827 @@
         navigator.serviceWorker.register('/sw.js').catch(() => {});
       });
     }
+
+    // =========================================================================
+    // VISITAS TÉCNICAS / CITAS (CONFIGURABLE + AVISOS 1H ANTES + CALENDARIO .ICS)
+    // =========================================================================
+    function getVisitsConfig(biz = getBiz()) {
+      const fallback = RUBRO_TEMPLATES.avisos;
+      return {
+        enabled: biz?.visitsEnabled !== false,
+        label: (biz?.visitsLabel || '').trim() || 'Visitas Técnicas',
+        reminderMinutes: biz?.visitsReminderMinutes !== undefined ? Math.max(0, Number(biz.visitsReminderMinutes) || 0) : 60,
+        types: (Array.isArray(biz?.visitsTypes) && biz.visitsTypes.length)
+          ? biz.visitsTypes
+          : [...fallback.visitsTypes]
+      };
+    }
+
+    function ensureBizVisits(biz = getBiz()) {
+      if (!biz) return [];
+      if (!Array.isArray(biz.visits)) biz.visits = [];
+      return biz.visits;
+    }
+
+    function parseVisitDateTime(v) {
+      if (!v?.date) return null;
+      const parts = String(v.date).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      const tParts = String(v.time || '09:00').split(':').map(Number);
+      const hh = isNaN(tParts[0]) ? 9 : tParts[0];
+      const mm = isNaN(tParts[1]) ? 0 : tParts[1];
+      return new Date(parts[0], parts[1] - 1, parts[2], hh, mm, 0, 0);
+    }
+
+    function getVisitMinutesUntil(v) {
+      const dt = parseVisitDateTime(v);
+      if (!dt || isNaN(dt.getTime())) return null;
+      return Math.round((dt.getTime() - Date.now()) / 60000);
+    }
+
+    function formatVisitTime12h(timeStr) {
+      const [hRaw, mRaw] = String(timeStr || '09:00').split(':');
+      const h = Number(hRaw);
+      const m = String(mRaw || '00').padStart(2, '0');
+      if (isNaN(h)) return timeStr || '';
+      const suffix = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 || 12;
+      return `${h12}:${m} ${suffix}`;
+    }
+
+    function formatReminderLabel(mins) {
+      const m = Number(mins) || 0;
+      if (m <= 0) return 'Sin aviso';
+      if (m === 60) return '1 hora antes';
+      if (m === 120) return '2 horas antes';
+      if (m === 1440) return '1 día antes';
+      return `${m} min antes`;
+    }
+
+    function getVisitCountdownBadge(v) {
+      if (v.status === 'Realizada') {
+        return { text: '✓ Realizada', cls: 'bg-[var(--success)]/15 text-[var(--success)] border-[var(--success)]/35', urgent: false };
+      }
+      if (v.status === 'Cancelada') {
+        return { text: 'Cancelada', cls: 'bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--border)]', urgent: false };
+      }
+      const mins = getVisitMinutesUntil(v);
+      const t12 = formatVisitTime12h(v.time);
+      if (mins === null) {
+        return { text: t12 || 'Sin fecha', cls: 'bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--border)]', urgent: false };
+      }
+      if (mins < -15) {
+        return { text: `Vencida · ${formatDateShort(v.date)} ${t12}`, cls: 'bg-[var(--error)]/15 text-[var(--error)] border-[var(--error)]/35', urgent: true };
+      }
+      if (mins <= 0) {
+        return { text: `¡Ahora! · ${t12}`, cls: 'bg-[var(--warning)]/20 text-[var(--warning)] border-[var(--warning)]/55 animate-pulse', urgent: true };
+      }
+      if (mins < 60) {
+        return { text: `En ${mins} min · ${t12}`, cls: 'bg-[var(--warning)]/20 text-[var(--warning)] border-[var(--warning)]/50', urgent: true };
+      }
+      if (mins <= 180) {
+        const hrs = Math.floor(mins / 60);
+        const rem = mins % 60;
+        return { text: `En ${hrs}h${rem ? ' ' + rem + 'm' : ''} · ${t12}`, cls: 'bg-[var(--warning)]/15 text-[var(--warning)] border-[var(--warning)]/35', urgent: true };
+      }
+      if (v.date === todayISO(0)) {
+        return { text: `Hoy · ${t12}`, cls: 'bg-[var(--warning)]/12 text-[var(--warning)] border-[var(--warning)]/30', urgent: false };
+      }
+      if (v.date === todayISO(1)) {
+        return { text: `Mañana · ${t12}`, cls: 'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)]', urgent: false };
+      }
+      return { text: `${formatDateShort(v.date)} · ${t12}`, cls: 'bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--border)]', urgent: false };
+    }
+
+    function getBrowserNotifStatus() {
+      if (typeof Notification === 'undefined') return 'unsupported';
+      return Notification.permission || 'default';
+    }
+
+    function updateVisitNotifsButtonUI() {
+      const btn = document.getElementById('btn-visit-notifs');
+      const lbl = document.getElementById('btn-visit-notifs-label');
+      if (!btn || !lbl) return;
+      const st = getBrowserNotifStatus();
+      if (st === 'granted') {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--success)]/12 border border-[var(--success)]/35 text-[var(--success)] hover:opacity-90 transition cursor-pointer';
+        lbl.textContent = 'Alertas activas · Probar';
+      } else if (st === 'denied') {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--error)]/10 border border-[var(--error)]/30 text-[var(--error)] hover:opacity-90 transition cursor-pointer';
+        lbl.textContent = 'Alertas bloqueadas';
+      } else {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--warning)]/12 border border-[var(--warning)]/40 text-[var(--warning)] hover:opacity-90 transition cursor-pointer';
+        lbl.textContent = 'Activar notificaciones';
+      }
+    }
+
+    function playNotificationChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [[587.33, 0, 0.22], [880, 0.16, 0.35]].forEach(([freq, offset, dur]) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + offset);
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + offset + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + dur + 0.02);
+        });
+        setTimeout(() => ctx.close().catch(() => {}), 900);
+      } catch (_) {}
+    }
+
+    async function sendBrowserNotification(title, body, tag = 'tallerpro-visit') {
+      if (getBrowserNotifStatus() !== 'granted') return false;
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && typeof reg.showNotification === 'function') {
+            await reg.showNotification(title, {
+              body,
+              icon: '/favicon.webp',
+              badge: '/favicon.webp',
+              tag,
+              renotify: true
+            });
+            return true;
+          }
+        }
+        new Notification(title, { body, icon: '/favicon.webp', tag });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function requestVisitNotificationsPermission() {
+      const st = getBrowserNotifStatus();
+      if (st === 'unsupported') {
+        showToast('Este navegador no soporta notificaciones nativas. Usa el aviso en pantalla y el botón .ics');
+        return;
+      }
+      if (st === 'denied') {
+        showToast('Permiso bloqueado en el navegador. Actívalo desde el candado de la barra de dirección o usa el botón .ics');
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        updateVisitNotifsButtonUI();
+        if (currentTab === 'visitas') renderVisits();
+        if (perm === 'granted') {
+          playNotificationChime();
+          const cfg = getVisitsConfig();
+          sendBrowserNotification(
+            `${cfg.label} — Alertas activadas`,
+            `Te avisaremos ${formatReminderLabel(cfg.reminderMinutes)} antes de cada compromiso en ${getBiz().name || 'Taller-Pro'}.`,
+            'tallerpro-notif-welcome'
+          );
+          showToast('✓ Notificaciones activadas correctamente');
+        } else {
+          showToast('No se activó el permiso de notificaciones. Seguirás viendo el aviso en pantalla.');
+        }
+      } catch (_) {
+        showToast('No se pudo solicitar permiso de notificaciones');
+      }
+    }
+
+    function testVisitNotification() {
+      const cfg = getVisitsConfig();
+      playNotificationChime();
+      sendBrowserNotification(
+        `🔔 Prueba de aviso · ${cfg.label}`,
+        `Así te avisaremos ${formatReminderLabel(cfg.reminderMinutes)} antes de una visita en ${getBiz().name || 'Taller-Pro'}.`,
+        'tallerpro-notif-test'
+      );
+      showToast('🔔 Notificación de prueba enviada');
+    }
+
+    function handleVisitNotifsButtonClick() {
+      if (getBrowserNotifStatus() === 'granted') testVisitNotification();
+      else requestVisitNotificationsPermission();
+    }
+
+    function getNotifiedVisitsMap() {
+      const raw = loadStorage('tallerpro_notified_visits_v1', {});
+      return (raw && typeof raw === 'object') ? raw : {};
+    }
+
+    function markVisitAsNotified(alertKey) {
+      const map = getNotifiedVisitsMap();
+      map[alertKey] = Date.now();
+      const keys = Object.keys(map);
+      if (keys.length > 100) {
+        keys.sort((a, b) => map[a] - map[b]).slice(0, keys.length - 80).forEach(k => delete map[k]);
+      }
+      saveStorage('tallerpro_notified_visits_v1', map);
+    }
+
+    function getDismissedBannerKeys() {
+      try {
+        const raw = sessionStorage.getItem('tallerpro_dismissed_visit_banners_v1');
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) { return {}; }
+    }
+
+    function dismissVisitBanner(alertKey) {
+      try {
+        const map = getDismissedBannerKeys();
+        map[alertKey] = true;
+        sessionStorage.setItem('tallerpro_dismissed_visit_banners_v1', JSON.stringify(map));
+      } catch (_) {}
+      checkUpcomingVisitReminders();
+    }
+
+    function focusVisitInPanel(visitId) {
+      const rangeEl = document.getElementById('filter-visit-range');
+      const statusEl = document.getElementById('filter-visit-status');
+      const searchEl = document.getElementById('search-visits');
+      if (rangeEl) rangeEl.value = 'all';
+      if (statusEl) statusEl.value = 'all';
+      if (searchEl) searchEl.value = '';
+      switchTab('visitas');
+      setTimeout(() => {
+        const card = document.getElementById(`visit-card-${visitId}`);
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.classList.add('ring-2', 'ring-[var(--warning)]');
+          setTimeout(() => card.classList.remove('ring-2', 'ring-[var(--warning)]'), 2200);
+        }
+      }, 120);
+    }
+
+    function checkUpcomingVisitReminders() {
+      const bannerEl = document.getElementById('visit-alert-banner');
+      const shellEl = document.getElementById('app-shell');
+      if (!bannerEl || !shellEl || shellEl.classList.contains('hidden')) return;
+
+      const biz = getBiz();
+      const cfg = getVisitsConfig(biz);
+      if (!cfg.enabled) {
+        bannerEl.classList.add('hidden');
+        return;
+      }
+
+      const visits = ensureBizVisits(biz);
+      const notified = getNotifiedVisitsMap();
+      const dismissed = getDismissedBannerKeys();
+      const activeAlerts = [];
+
+      visits.forEach(v => {
+        if (v.status !== 'Programada' && v.status !== 'Confirmada') return;
+        const rem = v.reminderMinutes !== undefined ? Number(v.reminderMinutes) : cfg.reminderMinutes;
+        if (!rem || rem <= 0) return;
+        const mins = getVisitMinutesUntil(v);
+        if (mins === null || mins > rem || mins < -15) return;
+
+        const alertKey = `${biz.id}|${v.id}|${v.date}|${v.time}|${rem}`;
+        if (!notified[alertKey]) {
+          markVisitAsNotified(alertKey);
+          const whenTxt = mins <= 0 ? '¡es ahora mismo!' : `es en ${mins} min (${formatVisitTime12h(v.time)})`;
+          sendBrowserNotification(
+            `🔔 ${cfg.label}: ${v.clientName || 'Cliente'}`,
+            `${v.type || 'Visita'} ${whenTxt} · ${v.address || 'Sin dirección'}`,
+            `visit-${v.id}`
+          );
+          playNotificationChime();
+        }
+
+        if (!dismissed[alertKey]) {
+          activeAlerts.push({ visit: v, mins, alertKey });
+        }
+      });
+
+      if (!activeAlerts.length) {
+        bannerEl.classList.add('hidden');
+        bannerEl.innerHTML = '';
+        return;
+      }
+
+      activeAlerts.sort((a, b) => a.mins - b.mins);
+      const top = activeAlerts[0];
+      const v = top.visit;
+      const timeDesc = top.mins <= 0 ? '¡Ahora mismo!' : (top.mins < 60 ? `En ${top.mins} min` : `En ${Math.floor(top.mins / 60)}h ${top.mins % 60}m`);
+      const extraTxt = activeAlerts.length > 1 ? ` (+${activeAlerts.length - 1} más próxima)` : '';
+
+      bannerEl.classList.remove('hidden');
+      bannerEl.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-full bg-[var(--warning)]/20 text-[var(--warning)] flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </span>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-[var(--warning)]">
+                Recordatorio de ${escapeHTML(cfg.label)} · ${escapeHTML(timeDesc)} (${escapeHTML(formatVisitTime12h(v.time))})${escapeHTML(extraTxt)}
+              </p>
+              <p class="text-xs font-semibold text-[var(--foreground)] truncate">
+                ${escapeHTML(v.clientName || 'Cliente')} ${v.type ? `· ${escapeHTML(v.type)}` : ''}
+              </p>
+              ${v.address ? `<p class="text-xs text-[var(--muted-foreground)] truncate">📍 ${escapeHTML(v.address)}</p>` : ''}
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" onclick="focusVisitInPanel('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-90 cursor-pointer">Ver visita</button>
+            ${v.address ? `<button type="button" onclick="openVisitMaps('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-90 cursor-pointer">📍 Maps</button>` : ''}
+            ${v.clientPhone ? `<button type="button" onclick="openVisitWhatsApp('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--success)]/15 border border-[var(--success)]/35 text-[var(--success)] hover:opacity-90 cursor-pointer">WhatsApp</button>` : ''}
+            <button type="button" onclick="dismissVisitBanner('${escapeHTML(top.alertKey)}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Entendido</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function clearVisitsFilters() {
+      const s = document.getElementById('search-visits');
+      const r = document.getElementById('filter-visit-range');
+      const st = document.getElementById('filter-visit-status');
+      if (s) s.value = '';
+      if (r) r.value = 'upcoming';
+      if (st) st.value = 'all';
+      renderVisits();
+    }
+
+    function applyVisitKpiFilter(mode) {
+      const s = document.getElementById('search-visits');
+      const r = document.getElementById('filter-visit-range');
+      const st = document.getElementById('filter-visit-status');
+      if (s) s.value = '';
+      if (mode === 'today') {
+        if (r) r.value = 'today';
+        if (st) st.value = 'all';
+      } else if (mode === 'upcoming') {
+        if (r) r.value = 'upcoming';
+        if (st) st.value = 'all';
+      } else if (mode === 'done') {
+        if (r) r.value = 'all';
+        if (st) st.value = 'Realizada';
+      }
+      renderVisits();
+    }
+
+    function renderVisits() {
+      const biz = getBiz();
+      const cfg = getVisitsConfig(biz);
+      const visits = ensureBizVisits(biz);
+      const todayStr = todayISO(0);
+      const in7Str = todayISO(7);
+
+      const titleEl = document.getElementById('visits-heading-title');
+      const subEl = document.getElementById('visits-heading-sub');
+      const newBtnLbl = document.getElementById('btn-new-visit-label');
+      if (titleEl) titleEl.textContent = cfg.label;
+      if (subEl) subEl.textContent = `Agenda y controla tus citas con aviso automático ${formatReminderLabel(cfg.reminderMinutes)} · Configurable en Ajustes.`;
+      if (newBtnLbl) newBtnLbl.textContent = `Agendar`;
+
+      updateVisitNotifsButtonUI();
+      updateTabBadges();
+
+      const activeVisits = visits.filter(v => v.status === 'Programada' || v.status === 'Confirmada');
+      const todayCount = activeVisits.filter(v => v.date === todayStr).length;
+      const next7Count = activeVisits.filter(v => v.date >= todayStr && v.date <= in7Str).length;
+      const doneCount = visits.filter(v => v.status === 'Realizada').length;
+      const notifSt = getBrowserNotifStatus();
+      const notifStateLabel = notifSt === 'granted' ? 'Activas ✓' : (notifSt === 'denied' ? 'Bloqueadas' : 'Activar clic aquí');
+      const notifStateCls = notifSt === 'granted' ? 'text-[var(--success)]' : (notifSt === 'denied' ? 'text-[var(--error)]' : 'text-[var(--warning)]');
+
+      const kpiEl = document.getElementById('visits-kpi-grid');
+      if (kpiEl) {
+        kpiEl.innerHTML = `
+          <div onclick="applyVisitKpiFilter('today')" class="bg-[var(--card)] border border-[var(--border)] hover:border-[var(--foreground)]/35 rounded-xl p-3.5 cursor-pointer transition">
+            <p class="text-xs text-[var(--muted-foreground)] font-medium">Agendadas para hoy</p>
+            <p class="text-2xl font-extrabold font-mono mt-1 ${todayCount > 0 ? 'text-[var(--warning)]' : ''}">${todayCount}</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${todayCount > 0 ? 'Clic para ver hoy' : 'Sin citas hoy'}</p>
+          </div>
+          <div onclick="applyVisitKpiFilter('upcoming')" class="bg-[var(--card)] border border-[var(--border)] hover:border-[var(--foreground)]/35 rounded-xl p-3.5 cursor-pointer transition">
+            <p class="text-xs text-[var(--muted-foreground)] font-medium">Próximos 7 días</p>
+            <p class="text-2xl font-extrabold font-mono mt-1">${next7Count}</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${activeVisits.length} pendiente(s) en total</p>
+          </div>
+          <div onclick="handleVisitNotifsButtonClick()" class="bg-[var(--card)] border border-[var(--border)] hover:border-[var(--foreground)]/35 rounded-xl p-3.5 cursor-pointer transition">
+            <p class="text-xs text-[var(--muted-foreground)] font-medium">Recordatorio (${escapeHTML(formatReminderLabel(cfg.reminderMinutes))})</p>
+            <p class="text-base font-extrabold mt-2 ${notifStateCls}">${notifStateLabel}</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Aviso + sonido + exportar .ics</p>
+          </div>
+          <div onclick="applyVisitKpiFilter('done')" class="bg-[var(--card)] border border-[var(--border)] hover:border-[var(--foreground)]/35 rounded-xl p-3.5 cursor-pointer transition">
+            <p class="text-xs text-[var(--muted-foreground)] font-medium">Realizadas</p>
+            <p class="text-2xl font-extrabold font-mono text-[var(--success)] mt-1">${doneCount}</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Historial completado</p>
+          </div>
+        `;
+      }
+
+      const q = (document.getElementById('search-visits')?.value || '').trim().toLowerCase();
+      const range = document.getElementById('filter-visit-range')?.value || 'upcoming';
+      const statusF = document.getElementById('filter-visit-status')?.value || 'all';
+
+      const filtered = visits.filter(v => {
+        const isClosed = v.status === 'Realizada' || v.status === 'Cancelada';
+        if (range === 'today' && v.date !== todayStr) return false;
+        if (range === 'upcoming' && (isClosed || (v.date < todayStr && v.status !== 'Programada' && v.status !== 'Confirmada'))) return false;
+        if (range === 'past' && !isClosed && v.date >= todayStr) return false;
+        if (statusF !== 'all' && v.status !== statusF) return false;
+        if (q) {
+          const hay = [v.clientName, v.clientPhone, v.address, v.type, v.technician, v.notes, v.date].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        const aClosed = a.status === 'Realizada' || a.status === 'Cancelada' ? 1 : 0;
+        const bClosed = b.status === 'Realizada' || b.status === 'Cancelada' ? 1 : 0;
+        if (aClosed !== bClosed) return aClosed - bClosed;
+        const keyA = `${a.date || '9999-99-99'} ${a.time || '23:59'}`;
+        const keyB = `${b.date || '9999-99-99'} ${b.time || '23:59'}`;
+        return aClosed ? keyB.localeCompare(keyA) : keyA.localeCompare(keyB);
+      });
+
+      const metaEl = document.getElementById('visits-filter-meta');
+      const hasFilters = !!(q || range !== 'upcoming' || statusF !== 'all');
+      if (metaEl) {
+        if (visits.length > 0 && (hasFilters || filtered.length !== visits.length)) {
+          metaEl.classList.remove('hidden');
+          metaEl.innerHTML = `
+            <span class="text-[var(--muted-foreground)]">Mostrando <strong class="text-[var(--foreground)]">${filtered.length}</strong> de ${visits.length} registro(s)</span>
+            ${hasFilters ? `<button type="button" onclick="clearVisitsFilters()" class="text-xs font-semibold text-[var(--foreground)] underline cursor-pointer">✕ Limpiar filtros</button>` : ''}
+          `;
+        } else {
+          metaEl.classList.add('hidden');
+        }
+      }
+
+      const container = document.getElementById('visits-container');
+      if (!container) return;
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center space-y-2.5">
+            <p class="text-sm font-bold">${visits.length ? 'No hay visitas con los filtros actuales' : `Aún no tienes ${escapeHTML(cfg.label.toLowerCase())} agendadas`}</p>
+            <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">
+              ${visits.length ? 'Prueba cambiando el filtro de fechas o estado para ver el historial.' : 'Agenda visitas a locales para toma de medidas, revisiones o citas con clientes y recibe aviso automático 1 hora antes.'}
+            </p>
+            <div class="pt-1 flex flex-wrap justify-center gap-2">
+              ${hasFilters ? `<button type="button" onclick="clearVisitsFilters()" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">Ver próximas</button>` : ''}
+              <button type="button" onclick="openVisitModal()" class="brand-btn px-4 py-2 rounded-lg text-xs font-bold cursor-pointer">+ Agendar ahora</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(v => {
+        const badge = getVisitCountdownBadge(v);
+        const remMins = v.reminderMinutes !== undefined ? Number(v.reminderMinutes) : cfg.reminderMinutes;
+        const isClosed = v.status === 'Realizada' || v.status === 'Cancelada';
+        return `
+          <article id="visit-card-${v.id}" class="bg-[var(--card)] border ${badge.urgent ? 'border-[var(--warning)]/45' : 'border-[var(--border)]'} rounded-xl p-4 space-y-3 transition ${isClosed ? 'opacity-80' : ''}">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${badge.cls}">
+                  ${escapeHTML(badge.text)}
+                </span>
+                ${v.type ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">${escapeHTML(v.type)}</span>` : ''}
+                <span class="px-2 py-1 rounded-full text-xs bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)]" title="Recordatorio programado">
+                  🔔 ${escapeHTML(formatReminderLabel(remMins))}
+                </span>
+              </div>
+              <select onchange="updateVisitStatus('${v.id}', this.value)" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+                ${['Programada', 'Confirmada', 'Realizada', 'Cancelada'].map(st => `<option value="${st}" ${v.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-between">
+              <div class="space-y-1.5 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <h3 class="text-sm font-extrabold text-[var(--foreground)]">${escapeHTML(v.clientName || 'Sin cliente')}</h3>
+                  ${v.clientPhone ? `<span class="text-xs font-mono text-[var(--muted-foreground)]">📞 ${escapeHTML(v.clientPhone)}</span>` : ''}
+                  ${v.technician ? `<span class="text-xs text-[var(--muted-foreground)]">👤 ${escapeHTML(v.technician)}</span>` : ''}
+                </div>
+                ${v.address ? `
+                  <p class="text-xs text-[var(--foreground)]/90 flex items-start gap-1.5">
+                    <span class="shrink-0">📍</span>
+                    <span class="break-words">${escapeHTML(v.address)}</span>
+                  </p>
+                ` : ''}
+                <p class="text-xs text-[var(--muted-foreground)]">
+                  🗓 ${escapeHTML(formatDateShort(v.date))} · 🕒 ${escapeHTML(formatVisitTime12h(v.time))}
+                </p>
+                ${v.notes ? `<p class="text-xs text-[var(--muted-foreground)] bg-[var(--content)] border border-[var(--border)] rounded-lg px-2.5 py-2 whitespace-pre-line">${escapeHTML(v.notes)}</p>` : ''}
+              </div>
+              ${v.photo ? `
+                <div class="shrink-0">
+                  <img src="${v.photo}" onclick="openImageViewerByVisit('${v.id}')" alt="Foto sitio" class="w-24 h-20 object-cover rounded-lg border border-[var(--border)] cursor-pointer hover:opacity-90 transition" title="Clic para ampliar foto de sitio" />
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--card-border)]">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${v.address ? `
+                  <button type="button" onclick="openVisitMaps('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-90 transition cursor-pointer">
+                    📍 Maps
+                  </button>
+                ` : ''}
+                ${v.clientPhone ? `
+                  <button type="button" onclick="openVisitWhatsApp('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--success)]/12 border border-[var(--success)]/35 text-[var(--success)] hover:opacity-90 transition cursor-pointer">
+                    WhatsApp
+                  </button>
+                ` : ''}
+                <button type="button" onclick="downloadVisitICS('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-90 transition cursor-pointer" title="Añadir al calendario del celular o PC con alarma 1h antes">
+                  📅 Recordatorio (.ics)
+                </button>
+                <button type="button" onclick="createQuoteFromVisit('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] border border-[var(--border)] text-[var(--secondary-foreground)] hover:opacity-90 transition cursor-pointer">
+                  + Cotización
+                </button>
+                <button type="button" onclick="createOrderFromVisit('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold brand-btn hover:opacity-95 transition cursor-pointer">
+                  + Pedido
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openVisitModal('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-90 cursor-pointer">Editar</button>
+                <button type="button" onclick="confirmDeleteVisit('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--error)] bg-[var(--content)] border border-[var(--border)] hover:opacity-85 cursor-pointer">Eliminar</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function populateVisitQuickClients() {
+      const sel = document.getElementById('v-quick-client');
+      if (!sel) return;
+      const map = getUniqueClientsMap();
+      // También incluir clientes que solo tengan visitas previas
+      ensureBizVisits(getBiz()).forEach(v => {
+        const key = normalizeClientKey({ name: v.clientName, phone: v.clientPhone });
+        if (key && !map[key]) {
+          map[key] = { name: v.clientName || '', phone: v.clientPhone || '', address: v.address || '' };
+        }
+      });
+      const list = Object.values(map).filter(c => c.name).sort((a, b) => a.name.localeCompare(b.name));
+      window.__visitQuickClients = list;
+      sel.innerHTML = `<option value="">— Escribir cliente nuevo o seleccionar existente —</option>` +
+        list.map((c, idx) => `<option value="${idx}">${escapeHTML(c.name)}${c.phone ? ` · ${escapeHTML(c.phone)}` : ''}</option>`).join('');
+    }
+
+    function fillVisitClientFromQuick(idxStr) {
+      if (idxStr === '') return;
+      const c = window.__visitQuickClients?.[Number(idxStr)];
+      if (!c) return;
+      document.getElementById('v-client-name').value = c.name || '';
+      document.getElementById('v-client-phone').value = c.phone || '';
+      if (c.address) document.getElementById('v-address').value = c.address;
+    }
+
+    function openVisitModal(visitId = '') {
+      const biz = getBiz();
+      const cfg = getVisitsConfig(biz);
+      const visits = ensureBizVisits(biz);
+      const existing = visitId ? visits.find(x => x.id === visitId) : null;
+
+      populateVisitQuickClients();
+
+      const typeSel = document.getElementById('v-type');
+      const types = [...cfg.types];
+      if (existing?.type && !types.includes(existing.type)) types.unshift(existing.type);
+      typeSel.innerHTML = types.map(t => `<option value="${escapeHTML(t)}">${escapeHTML(t)}</option>`).join('');
+
+      document.getElementById('v-edit-id').value = existing ? existing.id : '';
+      document.getElementById('visit-modal-title').textContent = existing ? `Editar · ${cfg.label}` : `Agendar · ${cfg.label}`;
+      document.getElementById('visit-save-btn-label').textContent = existing ? 'Guardar cambios' : 'Agendar visita';
+
+      document.getElementById('v-quick-client').value = '';
+      document.getElementById('v-client-name').value = existing?.clientName || '';
+      document.getElementById('v-client-phone').value = existing?.clientPhone || '';
+      document.getElementById('v-address').value = existing?.address || '';
+      document.getElementById('v-date').value = existing?.date || todayISO(0);
+
+      // Hora por defecto inteligente: siguiente hora en punto (+2h si es hoy para dar margen al aviso 1h antes)
+      let defaultTime = '10:00';
+      if (!existing) {
+        const d = new Date();
+        const nextH = Math.min(18, Math.max(8, d.getHours() + 2));
+        defaultTime = `${String(nextH).padStart(2, '0')}:00`;
+      }
+      document.getElementById('v-time').value = existing?.time || defaultTime;
+      document.getElementById('v-type').value = existing?.type || types[0] || '';
+      const remVal = existing?.reminderMinutes !== undefined ? existing.reminderMinutes : cfg.reminderMinutes;
+      document.getElementById('v-reminder').value = String(remVal);
+      document.getElementById('v-technician').value = existing?.technician || DataStore.user?.name || '';
+      document.getElementById('v-status').value = existing?.status || 'Programada';
+      document.getElementById('v-notes').value = existing?.notes || '';
+
+      visitPhotoDataUrl = existing?.photo || '';
+      renderDesignUploadBox('visit');
+
+      document.getElementById('modal-visit').classList.remove('hidden');
+      setTimeout(() => document.getElementById('v-client-name').focus(), 40);
+    }
+
+    function saveVisitForm(e) {
+      e.preventDefault();
+      const biz = getBiz();
+      const visits = ensureBizVisits(biz);
+      const editId = document.getElementById('v-edit-id').value.trim();
+      const existing = editId ? visits.find(x => x.id === editId) : null;
+
+      const visit = {
+        id: existing ? existing.id : ('vis-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+        clientName: document.getElementById('v-client-name').value.trim(),
+        clientPhone: document.getElementById('v-client-phone').value.trim(),
+        address: document.getElementById('v-address').value.trim(),
+        date: document.getElementById('v-date').value,
+        time: document.getElementById('v-time').value || '09:00',
+        type: document.getElementById('v-type').value,
+        reminderMinutes: Math.max(0, Number(document.getElementById('v-reminder').value) || 0),
+        technician: document.getElementById('v-technician').value.trim(),
+        status: document.getElementById('v-status').value || 'Programada',
+        notes: document.getElementById('v-notes').value.trim(),
+        photo: DataStore.prepareAsset(visitPhotoDataUrl || '', 'visit'),
+        createdAt: existing?.createdAt || DataStore.nowISO(),
+        updatedAt: DataStore.nowISO()
+      };
+
+      DataStore.saveVisit(biz, visit, !existing);
+      closeModal('modal-visit');
+      renderVisits();
+      checkUpcomingVisitReminders();
+
+      const remText = formatReminderLabel(visit.reminderMinutes);
+      showToast(existing ? '✓ Visita actualizada' : `✓ Visita agendada · Aviso: ${remText}`);
+
+      // Sugerir activar notificaciones la primera vez si aún están en 'default'
+      if (!existing && visit.reminderMinutes > 0 && getBrowserNotifStatus() === 'default') {
+        setTimeout(() => {
+          showToast('💡 Tip: Haz clic en "Activar notificaciones" para recibir la alerta 1h antes');
+        }, 2800);
+      }
+    }
+
+    function updateVisitStatus(visitId, newStatus) {
+      const biz = getBiz();
+      const v = ensureBizVisits(biz).find(x => x.id === visitId);
+      if (!v) return;
+      v.status = newStatus;
+      DataStore.saveVisit(biz, v, false);
+      renderVisits();
+      checkUpcomingVisitReminders();
+      showToast(`Estado actualizado: ${newStatus}`);
+    }
+
+    function confirmDeleteVisit(visitId) {
+      const biz = getBiz();
+      const v = ensureBizVisits(biz).find(x => x.id === visitId);
+      if (!v) return;
+      openConfirmModal(
+        'Eliminar visita agendada',
+        `¿Seguro que deseas eliminar la cita con ${v.clientName || 'este cliente'} (${formatDateShort(v.date)} · ${formatVisitTime12h(v.time)})?`,
+        () => {
+          DataStore.deleteVisit(biz, visitId);
+          renderVisits();
+          checkUpcomingVisitReminders();
+          showToast('Visita eliminada');
+        },
+        'Eliminar',
+        'error'
+      );
+    }
+
+    function openVisitMaps(visitId) {
+      const v = ensureBizVisits(getBiz()).find(x => x.id === visitId);
+      if (!v?.address) {
+        showToast('Esta visita no tiene dirección registrada');
+        return;
+      }
+      window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.address)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function openVisitWhatsApp(visitId) {
+      const biz = getBiz();
+      const cfg = getVisitsConfig(biz);
+      const v = ensureBizVisits(biz).find(x => x.id === visitId);
+      if (!v) return;
+      const phone = formatWhatsAppPhone(v.clientPhone);
+      if (!phone) {
+        showToast('Esta visita no tiene celular registrado');
+        return;
+      }
+      const msg = [
+        `Hola *${v.clientName || ''}*, te saludamos de *${biz.name || 'Taller-Pro'}*.`,
+        `Te confirmamos nuestra cita de *${v.type || cfg.label}*:`,
+        `📅 Fecha: *${formatDateShort(v.date)}*`,
+        `🕒 Hora: *${formatVisitTime12h(v.time)}*`,
+        v.address ? `📍 Dirección: ${v.address}` : '',
+        v.technician ? `👤 Atiende: ${v.technician}` : '',
+        `¿Nos confirmas si todo sigue en pie? ¡Gracias!`
+      ].filter(Boolean).join('\n');
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function downloadVisitICS(visitId) {
+      const biz = getBiz();
+      const cfg = getVisitsConfig(biz);
+      const v = ensureBizVisits(biz).find(x => x.id === visitId);
+      if (!v) return;
+      const start = parseVisitDateTime(v);
+      if (!start) {
+        showToast('Fecha de visita inválida');
+        return;
+      }
+      const end = new Date(start.getTime() + 60 * 60000);
+      const pad = n => String(n).padStart(2, '0');
+      const fmtLocal = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+      const escICS = str => String(str || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+
+      const rem = (v.reminderMinutes !== undefined && Number(v.reminderMinutes) > 0) ? Number(v.reminderMinutes) : 60;
+      const summary = `${v.type || cfg.label} — ${v.clientName || 'Cliente'}`;
+      const descLines = [
+        `Local / Taller: ${biz.name || 'Taller-Pro'}`,
+        `Cliente: ${v.clientName || ''}`,
+        v.clientPhone ? `Tel: ${v.clientPhone}` : '',
+        v.technician ? `Responsable: ${v.technician}` : '',
+        v.notes ? `Notas: ${v.notes}` : ''
+      ].filter(Boolean).join('\n');
+
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//TallerPro//Visitas//ES',
+        'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        `UID:${v.id}@tallerpro.local`,
+        `DTSTAMP:${fmtLocal(new Date())}`,
+        `DTSTART:${fmtLocal(start)}`,
+        `DTEND:${fmtLocal(end)}`,
+        `SUMMARY:${escICS(summary)}`,
+        v.address ? `LOCATION:${escICS(v.address)}` : '',
+        `DESCRIPTION:${escICS(descLines)}`,
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        `TRIGGER:-PT${rem}M`,
+        `DESCRIPTION:${escICS('Recordatorio: ' + summary)}`,
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].filter(Boolean).join('\r\n');
+
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeName = (v.clientName || 'visita').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      a.href = url;
+      a.download = `visita-${safeName || 'cita'}-${v.date || 'agenda'}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`📅 Calendario descargado con alarma ${formatReminderLabel(rem)}`);
+    }
+
+    function createQuoteFromVisit(visitId) {
+      const v = ensureBizVisits(getBiz()).find(x => x.id === visitId);
+      if (!v) return;
+      openNewQuoteForm({ name: v.clientName, phone: v.clientPhone, address: v.address });
+      if (v.notes) {
+        const qNotes = document.getElementById('q-notes');
+        if (qNotes) qNotes.value = `Referencia de ${v.type || 'visita'} (${formatDateShort(v.date)}): ${v.notes}\n\n${qNotes.value}`.trim();
+      }
+      if (v.photo) {
+        quoteDesignDataUrl = v.photo;
+        renderDesignUploadBox('quote');
+      }
+      showToast(`Cotización precargada desde visita a ${v.clientName}`);
+    }
+
+    function createOrderFromVisit(visitId) {
+      const v = ensureBizVisits(getBiz()).find(x => x.id === visitId);
+      if (!v) return;
+      openNewOrderForm({ name: v.clientName, phone: v.clientPhone, address: v.address });
+      if (v.notes) {
+        const fNotes = document.getElementById('f-notes');
+        if (fNotes) fNotes.value = `Referencia de ${v.type || 'visita'} (${formatDateShort(v.date)}): ${v.notes}`;
+      }
+      if (v.photo) {
+        orderDesignDataUrl = v.photo;
+        renderDesignUploadBox('order');
+      }
+      showToast(`Pedido precargado desde visita a ${v.clientName}`);
+    }
+
+    // Revisión periódica cada 30s para disparar alertas 1 hora antes y actualizar contadores
+    setInterval(() => {
+      checkUpcomingVisitReminders();
+      if (currentTab === 'visitas') renderVisits();
+      else updateTabBadges();
+    }, 30000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkUpcomingVisitReminders();
+    });
 
     // =========================================================================
     // INICIALIZACIÓN
