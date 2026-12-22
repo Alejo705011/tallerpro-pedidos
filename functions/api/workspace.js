@@ -1,5 +1,5 @@
 // Cloudflare Pages Function: /api/workspace
-// Aislado estrictamente por usuario autenticado + protección anti-colisión de IDs
+// Aislado estrictamente por usuario autenticado + protección anti-colisión de IDs (orders, quotes, visits)
 
 import { jsonResponse, randomHex, ensureAuthAndAppSchema, getSessionUser } from './_auth.js';
 
@@ -7,6 +7,7 @@ function stripBizCollections(biz) {
   const copy = { ...biz };
   delete copy.orders;
   delete copy.quotes;
+  delete copy.visits;
   return copy;
 }
 
@@ -17,7 +18,7 @@ async function userOwnsBusiness(db, userId, businessId) {
 }
 
 async function ensureOwnedRowId(db, table, rawId, userId) {
-  const safeTable = table === 'quotes' ? 'quotes' : 'orders';
+  const safeTable = table === 'quotes' ? 'quotes' : table === 'visits' ? 'visits' : 'orders';
   const row = await db.prepare(
     `SELECT w.user_id AS owner_id
      FROM ${safeTable} t
@@ -56,7 +57,7 @@ export async function onRequestGet(context) {
       return jsonResponse({ ok: true, cloud: 'cloudflare-d1', empty: true, user });
     }
 
-    const [ordRes, qRes] = await env.DB.batch([
+    const [ordRes, qRes, vRes] = await env.DB.batch([
       env.DB.prepare(
         `SELECT o.id, o.business_id, o.data_json
          FROM orders o
@@ -70,6 +71,13 @@ export async function onRequestGet(context) {
          INNER JOIN workspaces w ON w.id = q.business_id
          WHERE w.user_id = ?
          ORDER BY q.number DESC`
+      ).bind(user.id),
+      env.DB.prepare(
+        `SELECT v.id, v.business_id, v.data_json
+         FROM visits v
+         INNER JOIN workspaces w ON w.id = v.business_id
+         WHERE w.user_id = ?
+         ORDER BY v.visit_date ASC, v.visit_time ASC`
       ).bind(user.id)
     ]);
 
@@ -89,12 +97,21 @@ export async function onRequestGet(context) {
       } catch (_) {}
     }
 
+    const visitsByBiz = {};
+    for (const r of (vRes.results || [])) {
+      try {
+        const parsed = JSON.parse(r.data_json);
+        (visitsByBiz[r.business_id] = visitsByBiz[r.business_id] || []).push(parsed);
+      } catch (_) {}
+    }
+
     let activeBusinessId = wsRows[0].id;
     const businesses = wsRows.map(r => {
       if (Number(r.active) === 1) activeBusinessId = r.id;
       const biz = JSON.parse(r.data_json);
       biz.orders = ordersByBiz[r.id] || [];
       biz.quotes = quotesByBiz[r.id] || [];
+      biz.visits = visitsByBiz[r.id] || [];
       return biz;
     });
 
@@ -222,11 +239,51 @@ export async function onRequestPost(context) {
       return jsonResponse({ ok: true, cloud: 'cloudflare-d1', action, savedAt: now });
     }
 
+    if (action === 'save_visit' && body.businessId && body.visit?.id) {
+      const owns = await userOwnsBusiness(env.DB, user.id, body.businessId);
+      if (!owns) return jsonResponse({ ok: false, cloud: 'cloudflare-d1', error: 'Sin permiso sobre este taller.' }, 403);
+
+      const safeVId = await ensureOwnedRowId(env.DB, 'visits', body.visit.id, user.id);
+      const v = { ...body.visit, id: safeVId };
+      const stmts = [
+        env.DB.prepare(
+          `INSERT OR REPLACE INTO visits (id, business_id, visit_date, visit_time, status, data_json, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(
+          v.id,
+          body.businessId,
+          String(v.date || ''),
+          String(v.time || '09:00'),
+          String(v.status || 'Programada'),
+          JSON.stringify(v),
+          String(v.createdAt || now),
+          String(v.updatedAt || now)
+        )
+      ];
+      if (body.businessMeta?.id === body.businessId) {
+        stmts.push(
+          env.DB.prepare(
+            `UPDATE workspaces SET data_json = ?, updated_at = ? WHERE id = ? AND user_id = ?`
+          ).bind(JSON.stringify(stripBizCollections(body.businessMeta)), now, body.businessId, user.id)
+        );
+      }
+      await env.DB.batch(stmts);
+      return jsonResponse({ ok: true, cloud: 'cloudflare-d1', action, savedAt: now });
+    }
+
+    if (action === 'delete_visit' && body.visitId) {
+      await env.DB.prepare(
+        `DELETE FROM visits WHERE id = ? AND business_id IN (SELECT id FROM workspaces WHERE user_id = ?)`
+      ).bind(body.visitId, user.id).run();
+      return jsonResponse({ ok: true, cloud: 'cloudflare-d1', action, savedAt: now });
+    }
+
     if (action === 'sync_all' && body.appState && Array.isArray(body.appState.businesses)) {
       const state = body.appState;
       const stmts = [
         env.DB.prepare(`DELETE FROM orders WHERE business_id IN (SELECT id FROM workspaces WHERE user_id = ?)`).bind(user.id),
         env.DB.prepare(`DELETE FROM quotes WHERE business_id IN (SELECT id FROM workspaces WHERE user_id = ?)`).bind(user.id),
+        env.DB.prepare(`DELETE FROM visits WHERE business_id IN (SELECT id FROM workspaces WHERE user_id = ?)`).bind(user.id),
         env.DB.prepare(`DELETE FROM workspaces WHERE user_id = ?`).bind(user.id)
       ];
 
@@ -279,6 +336,26 @@ export async function onRequestPost(context) {
               JSON.stringify(safeQuote),
               String(safeQuote.createdAt || now),
               String(safeQuote.updatedAt || now)
+            )
+          );
+        }
+
+        for (const v of (b.visits || [])) {
+          const safeVisitId = await ensureOwnedRowId(env.DB, 'visits', v.id, user.id);
+          const safeVisit = safeVisitId === v.id ? v : { ...v, id: safeVisitId };
+          stmts.push(
+            env.DB.prepare(
+              `INSERT OR REPLACE INTO visits (id, business_id, visit_date, visit_time, status, data_json, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+            ).bind(
+              safeVisit.id,
+              safeBizId,
+              String(safeVisit.date || ''),
+              String(safeVisit.time || '09:00'),
+              String(safeVisit.status || 'Programada'),
+              JSON.stringify(safeVisit),
+              String(safeVisit.createdAt || now),
+              String(safeVisit.updatedAt || now)
             )
           );
         }
